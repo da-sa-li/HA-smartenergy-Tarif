@@ -7,6 +7,8 @@ und das Projekt hält sich an [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-22
+
 ### Hinzugefügt
 
 - **WiNAP-Sätze:** Ab 1. Oktober 2027 rechnet der Gesamtpreis von 23:00 bis 05:00 Uhr mit dem
@@ -302,7 +304,8 @@ und das Projekt hält sich an [Semantic Versioning](https://semver.org/lang/de/)
 
 - Integration in „smartTIMES Strompreishelfer“ umbenannt, Domain angepasst.
 
-[Unreleased]: https://github.com/da-sa-li/HA-smartenergy-Tarif/compare/v5.0.0...HEAD
+[Unreleased]: https://github.com/da-sa-li/HA-smartenergy-Tarif/compare/v5.1.0...HEAD
+[5.1.0]: https://github.com/da-sa-li/HA-smartenergy-Tarif/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/da-sa-li/HA-smartenergy-Tarif/compare/v4.4.0...v5.0.0
 [4.4.0]: https://github.com/da-sa-li/HA-smartenergy-Tarif/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/da-sa-li/HA-smartenergy-Tarif/compare/v4.2.1...v4.3.0
