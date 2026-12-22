@@ -6,6 +6,14 @@
 # PRs an, sobald eine neue Version erscheint.
 pytest-homeassistant-custom-component==0.13.375
 
+# Vorübergehende Obergrenze für eine indirekte Abhängigkeit (über homeassistant →
+# home-assistant-bluetooth, dort nur als habluetooth>=4.0 verlangt). habluetooth 10.0
+# hat habluetooth.util.recover_adapter durch recover_adapter_with_result ersetzt; die
+# Fixture mock_bluetooth_adapters des Plugins patcht aber noch den alten Namen, sodass
+# jeder Test schon im Setup mit AttributeError abbricht (Issue #136). Entfernen,
+# sobald eine pytest-homeassistant-custom-component-Version den neuen Namen patcht.
+habluetooth<10
+
 # Linter. Steht hier und nicht in einer eigenen Datei, damit es genau einen Pin
 # gibt: Der Lint-Job in der CI zieht die Version aus dieser Zeile, Dependabot
 # hebt sie mit den übrigen Test-Abhängigkeiten an. Die Regelauswahl und ihre
