@@ -518,18 +518,18 @@ async def test_dauerhafter_abruf_fehler_meldet_und_schliesst_das_issue(
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
 
-@pytest.mark.freeze_time("2027-01-02 12:00:00")
+@pytest.mark.freeze_time("2028-01-02 12:00:00")
 async def test_veraltetes_datenjahr_meldet_ein_issue(
     hass: HomeAssistant, smarttimes_payload
 ):
     """Liegt das laufende Jahr nach ``TARIFF_DATA_YEAR``, entsteht das Daten-Issue.
 
-    2027 > TARIFF_DATA_YEAR (2026) – die in ``grid_fees.py``/``surcharges.py``
-    hinterlegten "Stand 2026"-Sätze gelten dann als veraltet (Spezifikation aus
+    2028 > TARIFF_DATA_YEAR (2027) – die in ``grid_fees.py``/``surcharges.py``
+    hinterlegten "Stand 2027"-Sätze gelten dann als veraltet (Spezifikation aus
     Issue #36: "wenn das aktuelle Jahr größer ist als das Jahr der hinterlegten
     Netzentgelte").
     """
-    assert TARIFF_DATA_YEAR == 2026
+    assert TARIFF_DATA_YEAR == 2027
     coordinator, client = await _coordinator(hass)  # kein Cache -> erster Abruf
     parsed = SmartTimesApiClient._parse(smarttimes_payload)
     client.async_get_prices = AsyncMock(return_value=parsed)

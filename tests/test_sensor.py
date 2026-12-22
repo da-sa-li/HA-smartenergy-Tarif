@@ -776,6 +776,11 @@ async def test_gesamtpreis_attribute_tragen_die_erwarteten_werte(
     assert attribute["grid_zone"] == "Wien"
     assert attribute["snap_active"] is True
     assert attribute["winap_active"] is False
+    # Pauschale 2026: 54 EUR/Jahr = 4,50 EUR/Monat netto, brutto 5,40. Sie steht
+    # nur daneben, im Sensorwert oben steckt sie nicht.
+    assert attribute["grid_flat_fee_eur_month"] == pytest.approx(5.40)
+    assert attribute["grid_capacity_price_to_10_kw_eur_kw_month"] is None
+    assert attribute["grid_capacity_price_above_10_kw_eur_kw_month"] is None
     assert attribute["working_price_eur_kwh"] == pytest.approx(
         GESAMTPREIS_WIEN["arbeitspreis"]
     )

@@ -1,6 +1,8 @@
 """Tests der Netzentgelte: SNAP-/WiNAP-Fenster, Zonen-Lookup, Summen.
 
-Werte für Wien (Stand 2026, netto): usage_ap=6,98 · usage_snap=5,58 · loss=0,700.
+Werte für Wien (netto):
+* 2026: usage_ap=6,98 · usage_snap=5,58 · loss=0,700
+* 2027: usage_ap=6,58 · usage_snap=usage_winap=5,26 · loss=0,588
 """
 
 from __future__ import annotations
@@ -44,6 +46,8 @@ def test_snap_fenster_gilt_im_sommerhalbjahr(moment, expected):
 # Sollwerte von Hand aus § 7 Abs. 4 SNE-G-V: 1. Oktober bis 31. März, je 23:00 bis
 # 05:00 Uhr des Folgetags; die Nacht zählt zu dem Tag, an dem sie beginnt.
 # Erstmals gilt der WiNAP in der Nacht ab 01.10.2027 (§ 32 Abs. 4).
+# Die SNE-T-V 2027 nennt abweichend "bis 30. März" (§ 2 Abs. 1 Z 7); warum hier der
+# 31. März steht, begründet der Kommentar über ``WINAP_FIRST_NIGHT``.
 @pytest.mark.parametrize(
     ("moment", "expected"),
     [
@@ -96,7 +100,7 @@ def test_winap_und_snap_ueberschneiden_sich_nie():
 def test_arbeitspreis_im_winap_fenster():
     """Mit hinterlegtem Satz gilt im WiNAP-Fenster er, sonst der normale AP.
 
-    Fiktive Sätze (die echten gibt es erst mit der SNE-T-V 2027): AP 7,00 ·
+    Fiktive Sätze, bei denen sich WiNAP und SNAP unterscheiden: AP 7,00 ·
     SNAP 5,60 · WiNAP 4,90 · Verlust 0,50.
     """
     zone = GridZone("test", "Test", (GridRates(7.00, 5.60, 0.50, usage_winap=4.90),))
@@ -126,10 +130,34 @@ def test_winap_satz_folgt_der_satzgruppe_des_tages():
 
 
 def test_ohne_winap_satz_gilt_im_fenster_der_normale_arbeitspreis():
-    """Solange kein WiNAP-Satz hinterlegt ist, bleibt es beim normalen AP."""
+    """Ohne verordneten WiNAP-Satz bleibt es beim normalen Arbeitspreis."""
+    zone = GridZone("test", "Test", (GridRates(7.00, 5.60, 0.50),))
+    assert zone.usage_rate(_dt(2028, 1, 15, 2)) == 7.00
+
+
+def test_winap_in_wien_ab_oktober_2027():
+    """Wien 2027: ab 1.10. um 23:00 Uhr 5,26 statt 6,58; Verlust 0,588.
+
+    Summe im WiNAP: 5,26 + 0,588 = 5,848; davor: 6,58 + 0,588 = 7,168.
+    Im Winter davor (Jänner 2027) gibt es den WiNAP noch nicht.
+    """
     zone = grid_fees.get_zone("wien")
-    assert all(gruppe.usage_winap is None for gruppe in zone.rates)
-    assert zone.usage_rate(_dt(2028, 1, 15, 2)) == 6.98
+    assert zone.total_ct_per_kwh(_dt(2027, 1, 15, 2)) == pytest.approx(7.168)
+    assert zone.total_ct_per_kwh(_dt(2027, 10, 1, 22, 45)) == pytest.approx(7.168)
+    assert zone.total_ct_per_kwh(_dt(2027, 10, 1, 23, 0)) == pytest.approx(5.848)
+
+
+@pytest.mark.parametrize("schluessel", sorted(grid_fees.GRID_ZONES), ids=str)
+def test_jede_winap_nacht_hat_einen_satz(schluessel: str):
+    """Im Datenjahr hat jede Gruppe, in die eine WiNAP-Stunde fällt, einen Satz.
+
+    Fehlte er, rechnete die Integration dort still mit dem normalen Arbeitspreis.
+    """
+    zone = grid_fees.GRID_ZONES[schluessel]
+    tag = date(2027, 10, 1)
+    while tag.year == TARIFF_DATA_YEAR:
+        assert zone.rates_on(tag).usage_winap is not None, f"{schluessel}: {tag}"
+        tag += timedelta(days=1)
 
 
 def test_netzgebiet_nachschlagen():
@@ -176,27 +204,33 @@ def test_aufschluesselung_nutzt_den_snap_satz():
 #
 # Zwei Prüfungen mit unterschiedlicher Aussagekraft:
 #
-# 1. ERWARTETE_ZONEN ist eine bewusste Zweitschrift der Tabelle aus
-#    `grid_fees.py` (Netzentgelte 2026, Netzebene 7, Viertelstundenmessung, ohne
-#    Leistungsmessung; netto in ct/kWh). Sie ist damit KEINE unabhängige Quelle –
-#    ihr Zweck ist, die jährliche Aktualisierung zu einer bewussten Änderung an
-#    *zwei* Stellen zu machen, statt eine einseitig verrutschte Ziffer
-#    durchzulassen. Beim Aktualisieren also beide Tabellen anfassen und die Werte
-#    gegen die Preisblätter des jeweiligen Netzbetreibers gegenlesen.
+# 1. ERWARTETE_ZONEN_2026/_2027 und ERWARTETE_UMSTELLUNG sind eine bewusste
+#    Zweitschrift der Tabelle aus `grid_fees.py` (Netzebene 7, nicht gemessene
+#    Leistung bzw. ab der Umstellung Leistungspreis; netto in ct/kWh). Sie sind
+#    damit KEINE unabhängige Quelle – ihr Zweck ist, die jährliche Aktualisierung
+#    zu einer bewussten Änderung an *zwei* Stellen zu machen, statt eine
+#    einseitig verrutschte Ziffer durchzulassen. Beim Aktualisieren also beide
+#    Tabellen anfassen und die Werte gegen die Tarifverordnung (ab 2027: SNE-T-V)
+#    gegenlesen.
 #
-# 2. Die SNAP-Invariante darunter ist dagegen aus der Spezifikation abgeleitet
-#    (Modul-Docstring von `grid_fees.py`: SNAP = -20 % auf den Netz-Arbeitspreis).
-#    Sie prüft aber nur das *Verhältnis* der beiden Sätze zueinander, nicht ihre
-#    Höhe: Der Sollwert entsteht aus `usage_ap` selbst, ein falscher
-#    Arbeitspreis mit passend nachgezogenem SNAP-Satz besteht sie also.
+# 2. Die Invariante "SNAP und WiNAP = 80 % des Arbeitspreises" darunter ist
+#    dagegen aus der Spezifikation abgeleitet. Sie prüft aber nur das
+#    *Verhältnis* der Sätze zueinander, nicht ihre Höhe: Der Sollwert entsteht
+#    aus `usage_ap` selbst, ein falscher Arbeitspreis mit passend nachgezogenem
+#    SNAP-Satz besteht sie also.
+#
+#    Die Regel gilt JE TARIFJAHR und nicht dauerhaft: Die Grundsatzverordnung
+#    (SNE-G-V) nennt weder Höhe noch Prozentsatz. Für 2027 legen die
+#    Erläuterungen zu § 2 Z 5 und 7 SNE-T-V beide auf 80 % fest. Weicht eine
+#    künftige Tarifverordnung ab, ist dieser Test anzupassen, nicht der Satz.
 #
 # Damit bleibt eine Lücke, die keine der beiden Prüfungen schließt: ein Wert,
 # der in Produktivtabelle UND Zweitschrift gleich falsch steht. Nachgestellt und
 # bestätigt (Graz 5,17 -> 5,71 mit konsistentem SNAP 4,57 an beiden Stellen:
 # alle Tests grün; nur einseitig eingebracht: zwei Fehlschläge). Dagegen hilft
-# allein ein Abgleich mit den Preisblättern der Netzbetreiber – eine Aufgabe für
-# die jährliche Aktualisierung, die diese Datei nicht leisten kann.
-ERWARTETE_ZONEN = {
+# allein ein Abgleich mit der Verordnung – eine Aufgabe für die jährliche
+# Aktualisierung, die diese Datei nicht leisten kann.
+ERWARTETE_ZONEN_2026 = {
     # Schlüssel: (Anzeigename, usage_ap, usage_snap, loss)
     "burgenland": ("Burgenland", 8.46, 6.77, 0.000),
     "kaernten": ("Kärnten", 9.67, 7.74, 0.368),
@@ -213,57 +247,105 @@ ERWARTETE_ZONEN = {
     "wien": ("Wien", 6.98, 5.58, 0.700),
     "kleinwalsertal": ("Kleinwalsertal", 17.73, 14.18, 0.401),
 }
+ERWARTETE_ZONEN_2027 = {
+    # Schlüssel: (usage_ap, usage_snap = usage_winap, loss)
+    # SNE-T-V 2027: § 5 Abs. 1 Z 6 lit. bb und § 11 lit. b, Spalte NE 7
+    "burgenland": (8.43, 6.74, 0.000),
+    "kaernten": (10.52, 8.42, 0.667),
+    "klagenfurt": (6.26, 5.01, 0.629),
+    "niederoesterreich": (7.52, 6.02, 0.269),
+    "oberoesterreich": (6.42, 5.14, 0.559),
+    "linz": (5.96, 4.77, 0.306),
+    "salzburg": (6.40, 5.12, 0.494),
+    "steiermark": (8.29, 6.63, 0.346),
+    "graz": (5.36, 4.29, 0.707),
+    "tirol": (6.66, 5.33, 0.514),
+    "innsbruck": (8.31, 6.65, 0.612),
+    "vorarlberg": (4.21, 3.37, 0.487),
+    "wien": (6.58, 5.26, 0.588),
+    "kleinwalsertal": (16.67, 13.34, 0.350),
+}
+ERWARTETE_UMSTELLUNG = {
+    # Schlüssel: (ab, usage_ap, usage_snap = usage_winap, LP bis 10 kW, LP darüber)
+    # SNE-T-V 2027: § 5 Abs. 2 – Leistungspreis in ct je kW und Monat
+    "kaernten": (date(2027, 7, 1), 7.79, 6.23, 351, 527),
+    "klagenfurt": (date(2027, 7, 1), 5.68, 4.54, 250, 375),
+    "salzburg": (date(2027, 10, 1), 5.18, 4.14, 210, 315),
+}
 
 
 def test_alle_netzgebiete_sind_erfasst():
-    """Die Prüftabelle deckt exakt die hinterlegten Netzgebiete ab.
+    """Die Prüftabellen decken exakt die hinterlegten Netzgebiete ab.
 
     Ohne diesen Abgleich bliebe ein neu ergänztes Netzgebiet unbemerkt
     ungeprüft – und ein entferntes würde hier still weitergeschleppt.
     """
-    assert set(grid_fees.GRID_ZONES) == set(ERWARTETE_ZONEN)
+    assert set(grid_fees.GRID_ZONES) == set(ERWARTETE_ZONEN_2026)
+    assert set(grid_fees.GRID_ZONES) == set(ERWARTETE_ZONEN_2027)
 
 
-@pytest.mark.parametrize("schluessel", sorted(ERWARTETE_ZONEN), ids=str)
+@pytest.mark.parametrize("schluessel", sorted(ERWARTETE_ZONEN_2026), ids=str)
 def test_zonenwerte_stimmen_mit_der_tabelle(schluessel: str):
-    """Jedes Netzgebiet führt die erwarteten Sätze und seinen Anzeigenamen."""
-    name, usage_ap, usage_snap, loss = ERWARTETE_ZONEN[schluessel]
+    """Jedes Netzgebiet führt die erwarteten Satzgruppen und seinen Anzeigenamen.
+
+    Pauschale 2026: 54 EUR/Jahr = 450 ct/Monat; 2027: 690 ct/Monat. Ab der
+    Umstellung entfällt sie zugunsten des Leistungspreises.
+    """
+    name, *satz_2026 = ERWARTETE_ZONEN_2026[schluessel]
+    ap, snap, loss = ERWARTETE_ZONEN_2027[schluessel]
+    umstellung = ERWARTETE_UMSTELLUNG.get(schluessel)
     zone = grid_fees.GRID_ZONES[schluessel]
 
     assert zone.key == schluessel  # der Schlüssel im dict und im Objekt selbst
     assert zone.name == name
-    # Stand 2026: je Netzgebiet genau eine unbefristete Satzgruppe.
-    assert len(zone.rates) == 1
-    assert zone.rates[0].usage_ap == pytest.approx(usage_ap)
-    assert zone.rates[0].usage_snap == pytest.approx(usage_snap)
-    assert zone.rates[0].loss == pytest.approx(loss)
+
+    ende_2027 = umstellung[0] - timedelta(days=1) if umstellung else None
+    erwartet = [
+        GridRates(*satz_2026, flat_per_month=450, until=date(2026, 12, 31)),
+        GridRates(
+            ap, snap, loss, usage_winap=snap, flat_per_month=690,
+            since=date(2027, 1, 1), until=ende_2027,
+        ),
+    ]
+    if umstellung:
+        ab, ap_neu, snap_neu, bis_10_kw, ueber_10_kw = umstellung
+        # Das Netzverlustentgelt (§ 11) ändert sich mit der Umstellung nicht.
+        erwartet.append(
+            GridRates(
+                ap_neu, snap_neu, loss, usage_winap=snap_neu,
+                capacity_to_10_kw=bis_10_kw, capacity_above_10_kw=ueber_10_kw,
+                since=ab,
+            )
+        )
+    assert list(zone.rates) == erwartet
 
 
-@pytest.mark.parametrize("schluessel", sorted(ERWARTETE_ZONEN), ids=str)
-def test_snap_liegt_20_prozent_unter_dem_arbeitspreis(schluessel: str):
-    """Der SNAP-Satz jeder Zone liegt 20 % unter ihrem Netz-Arbeitspreis.
+@pytest.mark.parametrize("schluessel", sorted(ERWARTETE_ZONEN_2026), ids=str)
+def test_snap_und_winap_liegen_20_prozent_unter_dem_arbeitspreis(schluessel: str):
+    """SNAP und WiNAP jeder Satzgruppe liegen 20 % unter ihrem Arbeitspreis.
 
-    Das ist die Regel aus der Spezifikation (siehe Modul-Docstring von
-    ``grid_fees.py``), nicht aus der Tabelle abgelesen. Sie prüft alle 14
-    Netzgebiete unabhängig von der Zweitschrift oben und fängt damit auch einen
-    Zahlendreher ab, der in *beide* Tabellen gleichzeitig geriete.
+    Quelle sind die Erläuterungen der Tarifverordnung des jeweiligen Jahres
+    (siehe Kommentar oben), nicht die Tabelle. Die Prüfung ist unabhängig von
+    der Zweitschrift und fängt damit auch einen Zahlendreher ab, der in *beide*
+    Tabellen gleichzeitig geriete.
 
-    Die Netzbetreiber weisen den Satz auf zwei Nachkommastellen aus, daher wird
-    der Sollwert genauso gerundet.
+    Die Verordnung weist die Sätze auf zwei Nachkommastellen aus, daher wird der
+    Sollwert genauso gerundet.
     """
-    zone = grid_fees.GRID_ZONES[schluessel]
-    for gruppe in zone.rates:
+    for gruppe in grid_fees.GRID_ZONES[schluessel].rates:
         assert gruppe.usage_snap == round(gruppe.usage_ap * 0.8, 2)
+        if gruppe.usage_winap is not None:
+            assert gruppe.usage_winap == round(gruppe.usage_ap * 0.8, 2)
 
 
-@pytest.mark.parametrize("schluessel", sorted(ERWARTETE_ZONEN), ids=str)
+@pytest.mark.parametrize("schluessel", sorted(ERWARTETE_ZONEN_2026), ids=str)
 def test_jede_zone_rechnet_snap_und_regelzeit(schluessel: str):
     """``total_ct_per_kwh`` summiert je Zone den gültigen AP und das Verlustentgelt.
 
     Bisher belegte das nur Wien; ein Fehler in ``usage_rate`` oder ``breakdown``
     hätte sich also in jeder anderen Zone unbemerkt auswirken können.
     """
-    _, usage_ap, usage_snap, loss = ERWARTETE_ZONEN[schluessel]
+    _, usage_ap, usage_snap, loss = ERWARTETE_ZONEN_2026[schluessel]
     zone = grid_fees.GRID_ZONES[schluessel]
 
     # 05.06.2026 14:00 liegt im SNAP-Fenster, 15.01.2026 12:00 nicht.
@@ -277,6 +359,54 @@ def test_jede_zone_rechnet_snap_und_regelzeit(schluessel: str):
         "grid_usage": pytest.approx(usage_snap),
         "grid_loss": pytest.approx(loss),
     }
+
+    # Dieselben beiden Zeitpunkte im Jahr 2027, vor jeder Umstellung.
+    usage_ap, usage_snap, loss = ERWARTETE_ZONEN_2027[schluessel]
+    assert zone.total_ct_per_kwh(_dt(2027, 6, 5, 14)) == pytest.approx(
+        usage_snap + loss
+    )
+    assert zone.total_ct_per_kwh(_dt(2027, 1, 15, 12)) == pytest.approx(
+        usage_ap + loss
+    )
+
+
+def test_jahreswechsel_auf_2027():
+    """Silvester 23:45 gelten in Wien noch die Sätze 2026, ab 00:00 jene von 2027.
+
+    2026: 6,98 + 0,700 = 7,680; 2027: 6,58 + 0,588 = 7,168.
+    """
+    zone = grid_fees.get_zone("wien")
+    assert zone.total_ct_per_kwh(_dt(2026, 12, 31, 23, 45)) == pytest.approx(7.680)
+    assert zone.total_ct_per_kwh(_dt(2027, 1, 1, 0, 0)) == pytest.approx(7.168)
+
+
+def test_umstellung_auf_den_leistungspreis_unter_dem_jahr():
+    """Mit dem Leistungspreis sinkt der Arbeitspreis am Umstellungstag.
+
+    Kärnten, jeweils außerhalb des SNAP: 30.06.2027 23:45 noch 10,52 + 0,667 =
+    11,187; ab 01.07. 00:00 7,79 + 0,667 = 8,457. Im SNAP: 6,23 + 0,667 = 6,897.
+    Salzburg, 01.10.2027: Umstellung und erster WiNAP fallen auf denselben Tag –
+    mittags 5,18 + 0,494 = 5,674, ab 23:00 Uhr 4,14 + 0,494 = 4,634.
+    """
+    kaernten = grid_fees.get_zone("kaernten")
+    assert kaernten.total_ct_per_kwh(_dt(2027, 6, 30, 23, 45)) == pytest.approx(11.187)
+    assert kaernten.total_ct_per_kwh(_dt(2027, 7, 1, 0, 0)) == pytest.approx(8.457)
+    assert kaernten.total_ct_per_kwh(_dt(2027, 7, 1, 12, 0)) == pytest.approx(6.897)
+
+    salzburg = grid_fees.get_zone("salzburg")
+    assert salzburg.total_ct_per_kwh(_dt(2027, 10, 1, 12, 0)) == pytest.approx(5.674)
+    assert salzburg.total_ct_per_kwh(_dt(2027, 10, 1, 23, 0)) == pytest.approx(4.634)
+
+
+@pytest.mark.parametrize("schluessel", sorted(grid_fees.GRID_ZONES), ids=str)
+def test_je_satzgruppe_gilt_pauschale_oder_leistungspreis(schluessel: str):
+    """Jede Gruppe nennt genau eines von beiden, den Leistungspreis zweistufig."""
+    for gruppe in grid_fees.GRID_ZONES[schluessel].rates:
+        stufen = (gruppe.capacity_to_10_kw, gruppe.capacity_above_10_kw)
+        if gruppe.flat_per_month is None:
+            assert None not in stufen
+        else:
+            assert stufen == (None, None)
 
 
 # --- Satzgruppen mit Gültigkeitszeitraum ------------------------------------ #

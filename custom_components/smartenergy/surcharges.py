@@ -78,18 +78,25 @@ ELECTRICITY_TAX: Final = Surcharge(
 
 # Erneuerbaren-Förderbeitrag (vormals Ökostromförderbeitrag), bundeseinheitlich
 # je Netzebene festgelegt. Netzebene 7, ohne Leistungsmessung ("nicht gemessene
-# Leistung"): 0,62 ct/kWh laut Erneuerbaren-Förderbeitragsverordnung 2026
-# (BGBl. II Nr. 301/2025).
-# 2022–2024 ausgesetzt, seit 01.01.2025 wieder aktiv. Hinterlegt ist nur der ab
-# 2026 gültige Satz – die Integration bewertet ausschließlich Gegenwart/Zukunft,
-# ein separater 2025-Satz ist daher nicht nötig.
-# Hinweis: Wird jährlich neu festgelegt – Wert ist Stand 2026 und sollte zum
-# Jahreswechsel zusammen mit `const.TARIFF_DATA_YEAR` aktualisiert werden,
-# sonst meldet `repairs.py` ein Repair-Issue.
+# Leistung"): 2026 waren es 0,62 ct/kWh laut Erneuerbaren-Förderbeitrags-
+# verordnung 2026 (BGBl. II Nr. 301/2025; 0,583 auf die Netznutzung + 0,037 auf
+# den Netzverlust). Die Verordnung gilt ausdrücklich nur für das Kalenderjahr 2026.
+#
+# 2027 ist der Beitrag ausgesetzt: Der Nationalrat hat das am 10.12.2026 mit der
+# EAG-Novelle beschlossen. Stand 22.12.2026 war sie noch nicht kundgemacht – eine
+# Förderbeitragsverordnung 2027 aber auch nicht, ohne die es keinen Satz gibt
+# (§ 75 Abs. 2 EAG). Der Satz 0 ist ausdrücklich hinterlegt und nicht bloß eine
+# Lücke in der Tabelle, damit er als geprüfter Wert erkennbar ist.
+# Hinweis: Wird jährlich neu festgelegt – der Wert ist zum Jahreswechsel zusammen
+# mit `const.TARIFF_DATA_YEAR` zu aktualisieren, sonst meldet `repairs.py` ein
+# Repair-Issue.
 RENEWABLE_SUPPORT: Final = Surcharge(
     key="renewable_support",
     name="Erneuerbaren-Förderbeitrag",
-    rates=(DatedRate(rate=0.62, since=date(2026, 1, 1)),),
+    rates=(
+        DatedRate(rate=0.62, since=date(2026, 1, 1), until=date(2026, 12, 31)),
+        DatedRate(rate=0.0, since=date(2027, 1, 1)),
+    ),
 )
 
 # Alle bekannten Nebenkostenpositionen (bundeseinheitliche Abgaben). Die

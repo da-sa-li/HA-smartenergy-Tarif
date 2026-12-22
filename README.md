@@ -26,7 +26,10 @@ günstige Tarifzonen. Der Tarif wird bei der Einrichtung gewählt.
 - 🧾 **Variable Nebenkosten** automatisch eingerechnet: Elektrizitätsabgabe,
   Erneuerbaren-Förderbeitrag und netzgebietsabhängige **Netzentgelte** inkl.
   **Sommer-Nieder-Arbeitspreis (SNAP)** für Netzebene 7 und ab Oktober 2027
-  der **Winter-Nieder-Arbeitspreis (WiNAP)**
+  der **Winter-Nieder-Arbeitspreis (WiNAP)** – Sätze 2027 laut SNE-T-V 2027.
+  Nicht enthalten sind Fixkosten und der **Leistungspreis** je kW, der 2027 in
+  Kärnten, Klagenfurt und Salzburg beginnt
+  ([Details](https://github.com/da-sa-li/HA-smartenergy-Tarif/wiki/Netzentgelte-und-Nebenkosten))
 - 🟢 **Günstige Stunde** als Binary-Sensor – `on` in den günstigsten Stunden des
   Tages (nach **Gesamtkosten**), ideal zum Schalten von Boiler & Co. Wahlweise
   als **günstigste Einzelstunden** (dürfen über den Tag verteilt sein) oder als

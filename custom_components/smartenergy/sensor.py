@@ -437,6 +437,7 @@ class SmartTimesSensor(CoordinatorEntity[SmartTimesCoordinator], SensorEntity):
         working_price = data.value(price) if price else None
         surcharges_total = data.surcharges_total(moment)
         zone = data.grid_zone
+        capacity = data.grid_capacity_fees(moment)
 
         def serialise(prices) -> list[dict]:
             return [
@@ -477,6 +478,16 @@ class SmartTimesSensor(CoordinatorEntity[SmartTimesCoordinator], SensorEntity):
             "grid_zone": zone.name if zone else None,
             "snap_active": is_snap(moment) if zone else False,
             "winap_active": is_winap(moment) if zone else False,
+            # Netzentgelte ohne kWh-Bezug, nur zur Information: Sie stecken NICHT
+            # im Sensorwert. Je Netzgebiet gilt entweder die Pauschale oder der
+            # Leistungspreis, das jeweils andere ist None (siehe grid_fees.py).
+            "grid_flat_fee_eur_month": to_eur(capacity["flat_per_month"]),
+            "grid_capacity_price_to_10_kw_eur_kw_month": to_eur(
+                capacity["capacity_to_10_kw"]
+            ),
+            "grid_capacity_price_above_10_kw_eur_kw_month": to_eur(
+                capacity["capacity_above_10_kw"]
+            ),
             "average_today": to_eur(avg),
             "lowest_today": to_eur(low),
             "highest_today": to_eur(high),

@@ -27,12 +27,14 @@ Alle Preissensoren verwenden dieselbe Einheit (**EUR/kWh**) und sind damit unmit
 | Attribut | Beschreibung |
 |---|---|
 | `working_price_eur_kwh` | Reiner Arbeitspreis (EUR/kWh) |
-| `surcharges_eur_kwh` | Nebenkosten je Position, z. B. `{electricity_tax: 0.0012, renewable_support: 0.00744, grid_usage: 0.06696, grid_loss: 0.0084}`. Bei **smartCONTROL** zusätzlich `handling_fee` (Abwicklungsgebühr, 0,0144 EUR/kWh brutto). Der Peak-Aufschlag von **smartNIGHT** erscheint hier **nicht** – er trifft den Arbeitspreis, nicht die Nebenkosten |
+| `surcharges_eur_kwh` | Nebenkosten je Position, z. B. (Stand 2026) `{electricity_tax: 0.0012, renewable_support: 0.00744, grid_usage: 0.06696, grid_loss: 0.0084}`. Bei **smartCONTROL** zusätzlich `handling_fee` (Abwicklungsgebühr, 0,0144 EUR/kWh brutto). Der Peak-Aufschlag von **smartNIGHT** erscheint hier **nicht** – er trifft den Arbeitspreis, nicht die Nebenkosten |
 | `surcharges_total_eur_kwh` | Summe aller Nebenkosten (EUR/kWh) |
 | `total_eur_kwh` | Gesamtpreis (EUR/kWh) – entspricht dem Sensorwert |
 | `grid_zone` | Gewähltes Netzgebiet (oder `null`) |
 | `snap_active` | `true`, wenn für das **aktuelle Intervall** der SNAP gilt. Ohne gewähltes Netzgebiet immer `false` |
 | `winap_active` | `true`, wenn für das **aktuelle Intervall** das Fenster des [WiNAP](Netzentgelte-und-Nebenkosten) gilt (Oktober bis März, 23–05 Uhr, erstmals ab 1. Oktober 2027). Ohne gewähltes Netzgebiet immer `false` |
+| `grid_flat_fee_eur_month` | Monatspauschale des Netzbetreibers (EUR/Monat). **Nicht im Sensorwert enthalten.** `null` ohne Netzgebiet und dort, wo der Leistungspreis gilt |
+| `grid_capacity_price_to_10_kw_eur_kw_month` / `grid_capacity_price_above_10_kw_eur_kw_month` | [Leistungspreis](Netzentgelte-und-Nebenkosten#leistungspreis-in-kärnten-klagenfurt-und-salzburg) je kW der Monatsspitze (EUR/kW und Monat), für den Anteil bis bzw. über 10 kW. **Nicht im Sensorwert enthalten.** `null`, solange im Netzgebiet die Pauschale gilt |
 | `average_today` / `lowest_today` / `highest_today` | Tageskennzahlen (Gesamtpreis, EUR/kWh) |
 | `next_price` / `next_price_start` | Gesamtpreis und Beginn des nächsten Intervalls |
 | `prices_today` / `prices_tomorrow` | Vollständige **Gesamtpreis**-Vorschau für heute und morgen (`start`, `end`, `price`) |
@@ -77,9 +79,9 @@ Ohne gewähltes Netzgebiet ergibt ein smartTIMES-Tag damit genau drei Werte:
 | teuerste | 32 | 65 | 83,33 % |
 
 > [!NOTE]
-> **Mit** Netzgebiet werden im Sommer mehr Stufen daraus – das ist kein Fehler. Der [SNAP](Netzentgelte-und-Nebenkosten) senkt von April bis September zwischen 10 und 16 Uhr den Netz-Arbeitspreis. Jede der drei Arbeitspreis-Stufen kann innerhalb *und* außerhalb dieses Fensters liegen, es sind also **bis zu sechs** verschiedene Gesamtpreise am Tag möglich. Dasselbe gilt ab Oktober 2027 im Winter für den WiNAP (23–05 Uhr), sobald dessen Sätze hinterlegt sind. Welche tatsächlich auftreten, hängt am Zonenplan des jeweiligen Tages, den die API liefert – eine feste Zahl gibt es nicht.
+> **Mit** Netzgebiet werden im Sommer mehr Stufen daraus – das ist kein Fehler. Der [SNAP](Netzentgelte-und-Nebenkosten) senkt von April bis September zwischen 10 und 16 Uhr den Netz-Arbeitspreis. Jede der drei Arbeitspreis-Stufen kann innerhalb *und* außerhalb dieses Fensters liegen, es sind also **bis zu sechs** verschiedene Gesamtpreise am Tag möglich. Dasselbe gilt ab Oktober 2027 im Winter für den WiNAP (23–05 Uhr). Welche tatsächlich auftreten, hängt am Zonenplan des jeweiligen Tages, den die API liefert – eine feste Zahl gibt es nicht.
 >
-> Ein Beispiel: Netzgebiet Wien an einem Sommertag, dessen günstigste Arbeitspreis-Stufe die Stunden 02–03 und 10–15 umfasst. Hier fällt das ganze SNAP-Fenster in diese eine Stufe, also entstehen vier Gesamtpreise:
+> Ein Beispiel mit den Sätzen von 2026: Netzgebiet Wien an einem Sommertag, dessen günstigste Arbeitspreis-Stufe die Stunden 02–03 und 10–15 umfasst. Hier fällt das ganze SNAP-Fenster in diese eine Stufe, also entstehen vier Gesamtpreise:
 >
 > | Gesamtpreis | Intervalle | Rang | Quantil |
 > |---|---|---|---|
@@ -91,7 +93,7 @@ Ohne gewähltes Netzgebiet ergibt ein smartTIMES-Tag damit genau drei Werte:
 > Nach dem reinen Arbeitspreis wären die ersten beiden Zeilen dieselbe Stufe. Genau darin liegt der Nutzen: Der Rang zeigt, was der Strom *tatsächlich* kostet.
 
 > [!TIP]
-> Die Abstände zwischen den Stufen können sehr klein werden, weil sich die SNAP-Ersparnis und der Abstand zweier Arbeitspreis-Stufen fast aufheben können: In Wien liegt „Shoulder im SNAP“ nur 0,00024 EUR/kWh über „Off-Peak außerhalb“ – ein Unterschied in der fünften Nachkommastelle. Rang und Quantil trennen die beiden trotzdem sauber, der Sprung im Rang kann an so einer Stelle also groß sein, obwohl sich am Preis kaum etwas ändert. Wer nach dem Rang schaltet, sollte deshalb im Blick behalten, was ein Rangplatz tatsächlich wert ist; der Gesamtpreis-Sensor sagt das direkt.
+> Die Abstände zwischen den Stufen können sehr klein werden, weil sich die SNAP-Ersparnis und der Abstand zweier Arbeitspreis-Stufen fast aufheben können: In Wien lag „Shoulder im SNAP“ 2026 nur 0,00024 EUR/kWh über „Off-Peak außerhalb“ – ein Unterschied in der fünften Nachkommastelle. Rang und Quantil trennen die beiden trotzdem sauber, der Sprung im Rang kann an so einer Stelle also groß sein, obwohl sich am Preis kaum etwas ändert. Wer nach dem Rang schaltet, sollte deshalb im Blick behalten, was ein Rangplatz tatsächlich wert ist; der Gesamtpreis-Sensor sagt das direkt.
 
 Bei **smartCONTROL** stellt sich die Frage kaum – der börsengekoppelte Tarif hat pro Tag fast durchweg verschiedene Preise, üblicherweise vier preisgleiche Viertelstunden je Stunde.
 

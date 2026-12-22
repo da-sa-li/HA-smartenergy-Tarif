@@ -239,7 +239,7 @@ MIN_FETCH_INTERVAL_MINUTES: Final = 5
 # Werte gelten. Muss zusammen mit diesen Werten jährlich aktualisiert werden;
 # `repairs.py` meldet andernfalls ein Repair-Issue, sobald das laufende Jahr
 # diesen Wert überschreitet (siehe `async_check_tariff_data_year`).
-TARIFF_DATA_YEAR: Final = 2026
+TARIFF_DATA_YEAR: Final = 2027
 
 # Ab dieser Dauer ohne erfolgreichen Preis-Abruf meldet `repairs.py` ein
 # Repair-Issue ("dauerhafter Abruf-Fehler"): Der Coordinator behält den Cache
