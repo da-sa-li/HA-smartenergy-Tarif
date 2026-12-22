@@ -28,8 +28,9 @@ und das Projekt hält sich an [Semantic Versioning](https://semver.org/lang/de/)
   Zugleich gilt für die Elektrizitätsabgabe wieder der Regelsatz von 1,5 ct/kWh (2026: 0,1).
 - **Kärnten, Klagenfurt (ab 1. Juli 2027) und Salzburg (ab 1. Oktober 2027)** stellen auf einen
   Leistungspreis je kW Monatsspitze um. Der Netz-Arbeitspreis sinkt dort am Stichtag, und mit ihm
-  der Gesamtpreis und die Kosten im Energie-Dashboard. **Die Rechnung sinkt nicht im selben Maß**,
-  weil der Leistungspreis dazukommt. Näheres im Wiki unter „Netzentgelte und Nebenkosten“.
+  der Gesamtpreis und die Kosten im Energie-Dashboard. **Die Rechnung ändert sich anders:** Der
+  Leistungspreis ersetzt die Monatspauschale und ist je nach Netzgebiet und Monatsspitze höher
+  oder niedriger als sie. Näheres im Wiki unter „Netzentgelte und Nebenkosten“.
 
 ## [5.0.0] - 2026-10-24
 

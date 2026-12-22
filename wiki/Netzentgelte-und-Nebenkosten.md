@@ -58,7 +58,7 @@ Die Leistungspreise sind netto und gelten **je Monat**, verrechnet werden mindes
 Die übrigen Netzgebiete folgen am **1. Jänner 2028**, Kleinwalsertal am **1. Juli 2028** (SNE-G-V in der Fassung BGBl. II Nr. 372/2026). Deren Sätze legt erst die Tarifverordnung 2028 fest.
 
 > [!IMPORTANT]
-> Der **Leistungspreis steckt nicht im Gesamtpreis**. Er hängt an der Monatsspitze und nicht an der einzelnen kWh, die Integration kennt den Verbrauch aber nicht. In diesen drei Netzgebieten fällt der Gesamtpreis-Sensor am Stichtag also um den gesunkenen Arbeitspreis, **die Rechnung sinkt nicht im selben Maß** – und das Energie-Dashboard weist entsprechend zu niedrige Kosten aus.
+> Der **Leistungspreis steckt nicht im Gesamtpreis**. Er hängt an der Monatsspitze und nicht an der einzelnen kWh, die Integration kennt den Verbrauch aber nicht. In diesen drei Netzgebieten fällt der Gesamtpreis-Sensor am Stichtag also um den gesunkenen Arbeitspreis, und das Energie-Dashboard weist entsprechend niedrigere Kosten aus. **Die Rechnung ändert sich anders als der Gesamtpreis**, denn der Leistungspreis ersetzt zugleich die Monatspauschale von 6,90 EUR netto. Teurer als die Pauschale ist er in Salzburg ab einer Monatsspitze von rund 3,3 kW, in Klagenfurt ab rund 2,8 kW und in Kärnten immer (mindestens 7,02 EUR netto für 2 kW).
 >
 > Beispiel Kärnten: Eine Monatsspitze von 12 kW kostet 10 × 3,51 + 2 × 5,27 = 45,64 EUR netto. Mehrere „Günstige Stunde“-Sensoren schalten ihre Verbraucher bevorzugt in dieselben Stunden und können so die Spitze erhöhen. Mit Leistungspreis lohnt es sich, große Verbraucher (Wallbox, Boiler, Wärmepumpe) nacheinander statt gleichzeitig laufen zu lassen.
 
@@ -93,7 +93,7 @@ Bei **smartNIGHT** liegt der Arbeitspreis von **07:00 bis 23:00 Uhr** um **30 %*
 
 # Aufschlüsselung als Sensor-Attribute
 
-Der Gesamtpreis-Sensor liefert die Zusammensetzung zusätzlich als Attribute (`working_price_eur_kwh`, `surcharges_eur_kwh`, `surcharges_total_eur_kwh`, `total_eur_kwh`, …) – die vollständige Referenz steht unter [Sensoren und Attribute](Sensoren-und-Attribute#gesamtpreis-sensor). Alle Attribute sind in **EUR/kWh** angegeben; die ct/kWh dieser Seite sind die Einheit, in der die Tarifblätter und die API rechnen.
+Der Gesamtpreis-Sensor liefert die Zusammensetzung zusätzlich als Attribute (`working_price_eur_kwh`, `surcharges_eur_kwh`, `surcharges_total_eur_kwh`, `total_eur_kwh`, …) – die vollständige Referenz steht unter [Sensoren und Attribute](Sensoren-und-Attribute#gesamtpreis-sensor). Die Preise je kWh sind in **EUR/kWh** angegeben, die Monatspauschale in **EUR/Monat** und der Leistungspreis in **EUR/kW und Monat**; die ct/kWh dieser Seite sind die Einheit, in der die Tarifblätter und die API rechnen.
 
 # Jährliche Aktualisierung
 

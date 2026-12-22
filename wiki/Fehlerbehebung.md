@@ -35,7 +35,7 @@ Bis 20:00 Uhr wird der Block dann nur aus der Zeit ab Mitternacht gewählt. Lag 
 
 Stimmt der Gesamtpreis nicht mit der Abrechnung überein, ist meist das **Netzgebiet** nicht oder falsch gewählt – davon hängen die Netzentgelte ab (siehe [Netzentgelte und Nebenkosten](Netzentgelte-und-Nebenkosten)). Das korrekte Netzgebiet steht im **Netzzugangsvertrag** des Netzbetreibers und lässt sich über **Konfigurieren** jederzeit anpassen. „Kein Netzgebiet“ lässt die Netzentgelte ganz weg, der Gesamtpreis fällt dann zu niedrig aus.
 
-Fixe Kosten stecken grundsätzlich nicht im Gesamtpreis: die Grundgebühr, die Monatspauschale des Netzbetreibers und der **Leistungspreis**, der 2027 in Kärnten, Klagenfurt (je ab 1. Juli) und Salzburg (ab 1. Oktober) beginnt. In diesen Netzgebieten sinkt der Gesamtpreis am Stichtag, ohne dass die Rechnung im selben Maß sinkt – siehe [Leistungspreis](Netzentgelte-und-Nebenkosten#leistungspreis-in-kärnten-klagenfurt-und-salzburg).
+Fixe Kosten stecken grundsätzlich nicht im Gesamtpreis: die Grundgebühr, die Monatspauschale des Netzbetreibers und der **Leistungspreis**, der 2027 in Kärnten, Klagenfurt (je ab 1. Juli) und Salzburg (ab 1. Oktober) beginnt. In diesen Netzgebieten sinkt der Gesamtpreis am Stichtag. Wie sich die Rechnung ändert, hängt zusätzlich von der Monatsspitze ab – siehe [Leistungspreis](Netzentgelte-und-Nebenkosten#leistungspreis-in-kärnten-klagenfurt-und-salzburg).
 
 # Preise für morgen fehlen
 
