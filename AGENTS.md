@@ -256,17 +256,25 @@ Preis-Mathematik) → Entitäten (`sensor.py`, `binary_sensor.py`, gemeinsame Ba
   `since`/`until`). Es gilt der erste passende Satz nach Kalendertag → künftige Satzänderungen
   (z. B. Elektrizitätsabgabe ab 2027) greifen **automatisch ohne Code-Änderung**.
 
-- **`grid_fees.py`** – **netzgebietsabhängige** Netzentgelte (Netzebene 7, Viertelstundenmessung,
-  Variante „ohne Leistungsmessung“). Enthält die **SNAP**-Logik (Sommer-Nieder-Arbeitspreis:
-  1. Apr–30. Sep, tgl. 10–16 Uhr, −20 % auf den Netz-Arbeitspreis) und die **WiNAP**-Logik
-  (Winter-Nieder-Arbeitspreis, § 7 Abs. 4 SNE-G-V: 1. Okt–31. Mär, je 23–05 Uhr des Folgetags,
-  erstmals ab 1.10.2027). Beim WiNAP zählt eine Nacht zu dem Tag, an dem sie beginnt – eine
-  Prüfung über den Monat läge an den Rändern um fünf Stunden daneben. Seine Höhe nennt die
-  Verordnung nicht, deshalb ist `usage_winap` ein ausdrücklicher Wert je Satzgruppe (bis zur
-  SNE-T-V 2027 `None` → normaler Arbeitspreis) und wird nicht aus `usage_ap` abgeleitet; wer die
-  Sätze einträgt, ergänzt auch `ERWARTETE_ZONEN` in `tests/test_grid_fees.py`. Werte sind
-  **„Stand 2026“** und müssen **jährlich** aktualisiert werden (gilt auch für den
-  Förderbeitrag in `surcharges.py`).
+- **`grid_fees.py`** – **netzgebietsabhängige** Netzentgelte (Netzebene 7, Viertelstundenmessung).
+  Quelle ist die **SNE-T-V** des Jahres (sie löste 2027 die SNE-V 2018 ab), Variante „nicht gemessene
+  Leistung“ (Arbeitspreis + Monatspauschale). Ab der Umstellung eines Netzgebiets gilt stattdessen
+  der zweistufige **Leistungspreis** (§ 5 Abs. 2 SNE-T-V): Kärnten und Klagenfurt ab 1.7.2027,
+  Salzburg ab 1.10.2027, die übrigen ab 1.1.2028, Kleinwalsertal ab 1.7.2028 (§ 6 Abs. 3a SNE-G-V).
+  Pauschale und Leistungspreis sind keine ct/kWh-Größen: Sie stehen in `GridRates` nur zur
+  Ausweisung (`grid_capacity_fees` → Attribute am Gesamtpreis-Sensor) und fließen **nie** in den
+  Gesamtpreis.
+  Enthält außerdem die **SNAP**-Logik (Sommer-Nieder-Arbeitspreis: 1. Apr–30. Sep, tgl. 10–16 Uhr)
+  und die **WiNAP**-Logik (Winter-Nieder-Arbeitspreis, § 7 Abs. 4 SNE-G-V: 1. Okt–31. Mär, je
+  23–05 Uhr des Folgetags, erstmals ab 1.10.2027). Beim WiNAP zählt eine Nacht zu dem Tag, an dem
+  sie beginnt – eine Prüfung über den Monat läge an den Rändern um fünf Stunden daneben. Die SNE-G-V
+  nennt für beide **keine Höhe**; die 20 % Ermäßigung legt die Tarifverordnung jedes Jahr neu fest
+  (2027: für beide). `usage_snap` und `usage_winap` sind deshalb ausdrückliche Werte je Satzgruppe
+  (`None` = kein WiNAP verordnet → normaler Arbeitspreis) und werden nicht aus `usage_ap`
+  abgeleitet; wer Sätze einträgt, zieht die Tabellen `ERWARTETE_…` in `tests/test_grid_fees.py`
+  mit. Werte sind **„Stand 2027“** und müssen **jährlich** aktualisiert werden (gilt auch für den
+  Förderbeitrag in `surcharges.py`). Die Gruppe 2026 bleibt stehen: Sie gilt bis zum Jahreswechsel,
+  und die handgerechneten Sollwerte der Fixtures (Juni 2026) hängen daran.
   Die Sätze eines Netzgebiets sind **datierte Satzgruppen** (`GridRates` mit `since`/`until`,
   wie `DatedRate` in `surcharges.py`), damit ein Wechsel unter dem Jahr – etwa der Übergang
   auf das neue Entgeltsystem der Netzebene 7, der je Netzgebiet zu einem anderen Tag greifen

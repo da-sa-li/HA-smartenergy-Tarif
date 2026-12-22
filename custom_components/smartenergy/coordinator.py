@@ -374,9 +374,9 @@ class SmartTimesData:
         # verschiedenen Wegen zustande kam. Auf den Rechenweg allein wäre kein
         # Verlass – zwei Intervalle können denselben Preis über eine andere
         # Tarifstufe *und* einen anderen SNAP-Zustand erreichen, die sich
-        # gegenseitig aufheben. In Wien liegt "Shoulder im SNAP" nur
+        # gegenseitig aufheben. In Wien lag 2026 "Shoulder im SNAP" nur
         # 0,024 ct/kWh über "Off-Peak außerhalb", weil die SNAP-Ersparnis (1,40
-        # netto) die Stufenlücke (1,42 netto) fast genau ausgleicht. Eine
+        # netto) die Stufenlücke (1,42 netto) fast genau ausglich. Eine
         # Toleranz verschmölze umgekehrt Preisstufen, die der Tarif bewusst
         # trennt – und verschenkte den günstigeren Zeitpunkt.
         cheaper = sum(1 for other in values if other < value)
@@ -409,6 +409,32 @@ class SmartTimesData:
         """Summe aller Nebenkosten in ct/kWh (gemäß Brutto-/Netto-Einstellung)."""
         moment = moment or dt_util.now()
         return round(self._apply_vat(self._surcharges_net(moment)), 4)
+
+    def grid_capacity_fees(
+        self, moment: datetime | None = None
+    ) -> dict[str, float | None]:
+        """Netzentgelte ohne kWh-Bezug in ct (gemäß Brutto-/Netto-Einstellung).
+
+        Monatspauschale (ct/Monat) bzw. Leistungspreis (ct/kW und Monat) des
+        Netzgebiets. Nicht Teil von :meth:`all_in_value`: Beide hängen nicht an
+        der einzelnen kWh. ``None`` steht für „gilt zu ``moment`` nicht“.
+        """
+        rates = (
+            self.grid_zone.rates_at(moment or dt_util.now())
+            if self.grid_zone is not None
+            else None
+        )
+
+        def gross(net: float | None) -> float | None:
+            return None if net is None else round(self._apply_vat(net), 4)
+
+        return {
+            "flat_per_month": gross(rates.flat_per_month) if rates else None,
+            "capacity_to_10_kw": gross(rates.capacity_to_10_kw) if rates else None,
+            "capacity_above_10_kw": (
+                gross(rates.capacity_above_10_kw) if rates else None
+            ),
+        }
 
     def basic_fee(self, moment: datetime | None = None) -> float | None:
         """Die für ``moment`` gültige Grundgebühr (gemäß Brutto-/Netto-Einstellung)."""

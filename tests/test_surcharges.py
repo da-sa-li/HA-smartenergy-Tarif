@@ -2,7 +2,7 @@
 
 Sollwerte aus der Spezifikation (README/CLAUDE.md):
 * Elektrizitätsabgabe: 0,1 ct/kWh netto bis 31.12.2026, ab 01.01.2027 wieder 1,5.
-* Erneuerbaren-Förderbeitrag: 0,62 ct/kWh netto seit 01.01.2026.
+* Erneuerbaren-Förderbeitrag: 0,62 ct/kWh netto im Kalenderjahr 2026, 2027 ausgesetzt.
 """
 
 from __future__ import annotations
@@ -28,10 +28,25 @@ def test_elektrizitaetsabgabe_regelsatz_ab_2027():
     assert surcharges.ELECTRICITY_TAX.rate_on(date(2030, 7, 1)) == 1.5
 
 
-def test_foerderbeitrag_gilt_seit_2026():
-    """Der Erneuerbaren-Förderbeitrag gilt seit 01.01.2026 mit 0,62 ct/kWh."""
+def test_foerderbeitrag_gilt_im_kalenderjahr_2026():
+    """Der Erneuerbaren-Förderbeitrag beträgt 2026 0,62 ct/kWh."""
     assert surcharges.RENEWABLE_SUPPORT.rate_on(date(2026, 1, 1)) == 0.62
     assert surcharges.RENEWABLE_SUPPORT.rate_on(date(2026, 6, 5)) == 0.62
+    assert surcharges.RENEWABLE_SUPPORT.rate_on(date(2026, 12, 31)) == 0.62
+
+
+def test_foerderbeitrag_ist_2027_ausgesetzt():
+    """2027 gilt ausdrücklich der Satz 0; die Position bleibt ausgewiesen.
+
+    Der Schlüssel darf nicht verschwinden: Vorlagen greifen auf das Attribut
+    ``surcharges_eur_kwh.renewable_support`` zu.
+    """
+    assert surcharges.RENEWABLE_SUPPORT.rate_on(date(2027, 1, 1)) == 0.0
+    assert any(satz.applies_on(date(2027, 1, 1)) for satz in surcharges.RENEWABLE_SUPPORT.rates)
+    assert surcharges.surcharge_breakdown(date(2027, 1, 1)) == {
+        "electricity_tax": 1.5,
+        "renewable_support": 0.0,
+    }
 
 
 def test_foerderbeitrag_ist_davor_null():
@@ -45,8 +60,8 @@ def test_summe_der_abgaben_2026():
 
 
 def test_summe_der_abgaben_2027():
-    """Summe der Abgaben 2027: 1,5 + 0,62 = 2,12 ct/kWh netto."""
-    assert surcharges.total_surcharge_ct_per_kwh(date(2027, 1, 1)) == pytest.approx(2.12)
+    """Summe der Abgaben 2027: 1,5 + 0 (Förderbeitrag ausgesetzt) = 1,5 ct/kWh netto."""
+    assert surcharges.total_surcharge_ct_per_kwh(date(2027, 1, 1)) == pytest.approx(1.5)
 
 
 def test_aufschluesselung_mit_beiden_positionen():

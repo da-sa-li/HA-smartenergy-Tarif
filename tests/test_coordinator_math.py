@@ -586,3 +586,42 @@ def test_quantil_erreicht_0_und_100_prozent_nie(make_data, smarttimes_payload):
     assert min(quantile) > 0.0 and max(quantile) < 100.0
 
     assert sum(1 for q in quantile if q < 25) == 32
+
+
+# --- Netzentgelte ohne kWh-Bezug (Pauschale, Leistungspreis) ----------------- #
+
+
+def test_pauschale_und_leistungspreis_je_zeitraum(smarttimes_payload, make_data):
+    """Vor der Umstellung gilt die Pauschale, danach der Leistungspreis.
+
+    Kärnten, brutto (USt. 20 %):
+    * 2026: 450 ct/Monat * 1,2 = 540
+    * 30.06.2027: 690 ct/Monat * 1,2 = 828
+    * 01.07.2027: 351 * 1,2 = 421,2 bzw. 527 * 1,2 = 632,4 ct je kW und Monat
+    """
+    data = make_data(smarttimes_payload, include_vat=True, grid_zone="kaernten")
+
+    def fees(*zeit):
+        return data.grid_capacity_fees(datetime(*zeit, tzinfo=VIENNA))
+
+    nur_pauschale = {"capacity_to_10_kw": None, "capacity_above_10_kw": None}
+    assert fees(2026, 6, 5, 12) == {"flat_per_month": 540.0, **nur_pauschale}
+    assert fees(2027, 6, 30, 23, 45) == {"flat_per_month": 828.0, **nur_pauschale}
+    assert fees(2027, 7, 1, 0, 0) == {
+        "flat_per_month": None,
+        "capacity_to_10_kw": 421.2,
+        "capacity_above_10_kw": 632.4,
+    }
+
+
+def test_leistungspreis_netto_und_ohne_netzgebiet(smarttimes_payload, make_data):
+    """Netto bleibt es beim Satz der Verordnung; ohne Netzgebiet gibt es keinen."""
+    moment = datetime(2027, 10, 1, 12, tzinfo=VIENNA)
+    netto = make_data(smarttimes_payload, include_vat=False, grid_zone="salzburg")
+    assert netto.grid_capacity_fees(moment) == {
+        "flat_per_month": None,
+        "capacity_to_10_kw": 210.0,
+        "capacity_above_10_kw": 315.0,
+    }
+    ohne = make_data(smarttimes_payload, include_vat=False, grid_zone=None)
+    assert set(ohne.grid_capacity_fees(moment).values()) == {None}

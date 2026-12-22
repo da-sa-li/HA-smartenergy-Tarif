@@ -7,6 +7,31 @@ und das Projekt hält sich an [Semantic Versioning](https://semver.org/lang/de/)
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-22
+
+### Hinzugefügt
+
+- **WiNAP-Sätze:** Ab 1. Oktober 2027 rechnet der Gesamtpreis von 23:00 bis 05:00 Uhr mit dem
+  Winter-Nieder-Arbeitspreis des Netzgebiets (20 % unter dem Netz-Arbeitspreis). Bisher waren nur
+  die Zeiten hinterlegt, noch keine Sätze.
+- **Leistungspreis und Monatspauschale als Attribute:** Der Gesamtpreis-Sensor weist mit
+  `grid_flat_fee_eur_month`, `grid_capacity_price_to_10_kw_eur_kw_month` und
+  `grid_capacity_price_above_10_kw_eur_kw_month` die Netzentgelte aus, die nicht je kWh anfallen.
+  Im Gesamtpreis selbst sind sie nicht enthalten.
+
+### Geändert
+
+- **Netzentgelte 2027** nach der Systemnutzungsentgelte-Tarife-Verordnung 2027 (SNE-T-V 2027) für
+  alle 14 Netzgebiete. Sie greifen am 1. Jänner 2027 von selbst; bis dahin gelten die Sätze 2026.
+- **Erneuerbaren-Förderbeitrag 2027 ausgesetzt:** Ab 1. Jänner 2027 rechnet der Gesamtpreis mit 0
+  statt 0,62 ct/kWh netto. Die Position `renewable_support` bleibt in `surcharges_eur_kwh` stehen.
+  Zugleich gilt für die Elektrizitätsabgabe wieder der Regelsatz von 1,5 ct/kWh (2026: 0,1).
+- **Kärnten, Klagenfurt (ab 1. Juli 2027) und Salzburg (ab 1. Oktober 2027)** stellen auf einen
+  Leistungspreis je kW Monatsspitze um. Der Netz-Arbeitspreis sinkt dort am Stichtag, und mit ihm
+  der Gesamtpreis und die Kosten im Energie-Dashboard. **Die Rechnung ändert sich anders:** Der
+  Leistungspreis ersetzt die Monatspauschale und ist je nach Netzgebiet und Monatsspitze höher
+  oder niedriger als sie. Näheres im Wiki unter „Netzentgelte und Nebenkosten“.
+
 ## [5.0.0] - 2026-10-24
 
 ### Hinzugefügt
@@ -280,7 +305,8 @@ und das Projekt hält sich an [Semantic Versioning](https://semver.org/lang/de/)
 
 - Integration in „smartTIMES Strompreishelfer“ umbenannt, Domain angepasst.
 
-[Unreleased]: https://github.com/da-sa-li/HA-smartenergy-Tarif/compare/v5.0.0...HEAD
+[Unreleased]: https://github.com/da-sa-li/HA-smartenergy-Tarif/compare/v5.1.0...HEAD
+[5.1.0]: https://github.com/da-sa-li/HA-smartenergy-Tarif/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/da-sa-li/HA-smartenergy-Tarif/compare/v4.4.0...v5.0.0
 [4.4.0]: https://github.com/da-sa-li/HA-smartenergy-Tarif/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/da-sa-li/HA-smartenergy-Tarif/compare/v4.2.1...v4.3.0

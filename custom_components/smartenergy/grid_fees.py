@@ -22,15 +22,28 @@ Viertelstundenmessung (IME) – damit gelten SNAP und WiNAP automatisch. Die
 Grundlage ist § 7 Abs. 5 SNE-G-V: Beide gelten nur mit gemessenen
 Viertelstundenwerten.
 
-Zugrunde gelegt wird die Tarifvariante **ohne Leistungsmessung** ("nicht
-gemessene Leistung"): Haushaltskunden ohne Lastprofilzähler zahlen einen reinen
-Arbeitspreis ohne separaten Leistungspreis (€/kW nach Spitzenlast). Ein solcher
-Leistungspreis ließe sich ohnehin nicht sinnvoll in einen ct/kWh-Preis umrechnen
-und wird hier daher nicht berücksichtigt.
+Rechtsgrundlage ist seit 1. Jänner 2027 die Systemnutzungsentgelte-Tarife-
+Verordnung (SNE-T-V 2027), die die SNE-V 2018 ablöst; die Systematik gibt die
+Grundsatzverordnung (SNE-G-V) vor. Zugrunde gelegt wird je Netzgebiet, was für
+einen Haushalt gilt:
 
-Alle Sätze sind **netto** in ct/kWh; die USt. wird – wie beim Arbeitspreis und
-den Abgaben – erst am Ende auf die Summe angewendet (siehe Coordinator).
-Werte: Stand 2026 (siehe `const.TARIFF_DATA_YEAR` – bei der jährlichen
+* **"nicht gemessene Leistung"** (§ 5 Abs. 1 Z 6 lit. bb SNE-T-V): Arbeitspreis
+  plus eine Monatspauschale je Zählpunkt.
+* **Leistungsmessung für alle** (§ 5 Abs. 2 SNE-T-V): In Kärnten und Klagenfurt
+  ab 1. Juli, in Salzburg ab 1. Oktober 2027 tritt an die Stelle der Pauschale
+  ein Leistungspreis je kW auf den höchsten Viertelstundenwert des Monats, mit
+  einem eigenen Satz für den Anteil über 10 kW. Der Arbeitspreis sinkt dafür.
+  Die übrigen Netzgebiete folgen am 1. Jänner 2028, Kleinwalsertal am 1. Juli
+  2028 (§ 6 Abs. 3a SNE-G-V idF BGBl. II Nr. 372/2026); deren Sätze gibt es
+  erst mit der Tarifverordnung 2028.
+
+Pauschale und Leistungspreis hängen nicht an der einzelnen kWh und fließen daher
+**nicht** in den ct/kWh-Preis ein; sie sind hier nur hinterlegt, damit der
+Gesamtpreis-Sensor sie als Attribute ausweisen kann.
+
+Alle Sätze sind **netto** in ct; die USt. wird – wie beim Arbeitspreis und den
+Abgaben – erst am Ende auf die Summe angewendet (siehe Coordinator).
+Werte: Stand 2026 und 2027 (siehe `const.TARIFF_DATA_YEAR` – bei der jährlichen
 Aktualisierung der Sätze auch dort das Jahr anheben, sonst meldet
 `repairs.py` ein Repair-Issue).
 """
@@ -60,8 +73,14 @@ def is_snap(moment: datetime) -> bool:
 # Zeit; § 7 Abs. 4 SNE-G-V). Die Nacht zählt zu dem Tag, an dem sie beginnt:
 # 01.10.2027 02:00 gehört zur Nacht des 30.09. und liegt außerhalb, 01.04.2028
 # 04:45 noch zur Nacht des 31.03. und liegt innerhalb. Erstmals gilt der WiNAP
-# in der Nacht ab 01.10.2027 (§ 32 Abs. 4 SNE-G-V). Maßgeblich ist wie beim SNAP
-# der Beginn des jeweiligen 15-Minuten-Intervalls.
+# in der Nacht ab 01.10.2027 (§ 32 Abs. 4 SNE-G-V, § 17 Abs. 2 SNE-T-V 2027).
+# Maßgeblich ist wie beim SNAP der Beginn des jeweiligen 15-Minuten-Intervalls.
+#
+# Für die allerletzte Nacht widersprechen sich die Verordnungen: Die SNE-T-V 2027
+# definiert den WiNAP nur "bis 30. März" (§ 2 Abs. 1 Z 7), die Nacht ab 31.03.
+# fiele also heraus. Hier gilt die SNE-G-V als Grundsatzverordnung. Praktisch
+# entscheidet das erst die Tarifverordnung 2028 – die SNE-T-V 2027 regelt nur
+# Entgelte des Jahres 2027, und in dem liegt kein WiNAP-Märzende.
 WINAP_FIRST_NIGHT: Final = date(2027, 10, 1)
 WINAP_MONTHS: Final = (10, 11, 12, 1, 2, 3)
 WINAP_START_HOUR: Final = 23
@@ -95,11 +114,18 @@ class GridRates:
     usage_ap: float  # Netznutzungsentgelt-Arbeitspreis (Regelzeiten)
     usage_snap: float  # Sommer-Nieder-Arbeitspreis (reduziert)
     loss: float  # Netzverlustentgelt
-    # Winter-Nieder-Arbeitspreis. Die Verordnung nennt keine Höhe (und keinen
-    # Prozentsatz), er wird deshalb ausdrücklich hinterlegt und nicht aus
-    # ``usage_ap`` abgeleitet. Die Sätze gibt es erst mit der SNE-T-V 2027; bis
-    # dahin ``None`` – dann gilt auch im WiNAP-Fenster der normale Arbeitspreis.
+    # Winter-Nieder-Arbeitspreis. Die SNE-T-V führt ihn 2027 in einer gemeinsamen
+    # Spalte mit dem SNAP, hinterlegt wird er trotzdem ausdrücklich: Die SNE-G-V
+    # schreibt weder eine Höhe noch diese Gleichheit vor. ``None`` heißt „kein
+    # Satz verordnet“ (2026) – dann gilt der normale Arbeitspreis.
     usage_winap: float | None = None
+    # Entgelte ohne kWh-Bezug, netto in ct – nur zur Ausweisung, sie gehen nicht
+    # in ``total_ct_per_kwh`` ein. Je Gruppe gilt entweder die Pauschale (ct je
+    # Monat) oder der Leistungspreis (ct je kW und Monat) mit seinen zwei Stufen:
+    # Anteil bis einschließlich 10 kW und Anteil darüber.
+    flat_per_month: float | None = None
+    capacity_to_10_kw: float | None = None
+    capacity_above_10_kw: float | None = None
     since: date | None = None
     until: date | None = None
 
@@ -154,7 +180,7 @@ class GridZone:
                 return following
         return self.rates[-1]
 
-    def _rates_at(self, moment: datetime) -> GridRates:
+    def rates_at(self, moment: datetime) -> GridRates:
         """Satzgruppe zum lokalen Kalendertag von ``moment``."""
         return self.rates_on(dt_util.as_local(moment).date())
 
@@ -164,7 +190,7 @@ class GridZone:
         SNAP (Sommer, Mittag) und WiNAP (Winter, Nacht) überschneiden sich nie,
         eine Rangfolge ist deshalb nicht nötig.
         """
-        group = self._rates_at(moment)
+        group = self.rates_at(moment)
         if is_snap(moment):
             return group.usage_snap
         if group.usage_winap is not None and is_winap(moment):
@@ -175,88 +201,186 @@ class GridZone:
         """Netto-Sätze (ct/kWh) je Netzentgelt-Position."""
         return {
             "grid_usage": self.usage_rate(moment),
-            "grid_loss": self._rates_at(moment).loss,
+            "grid_loss": self.rates_at(moment).loss,
         }
 
     def total_ct_per_kwh(self, moment: datetime) -> float:
         """Summe der per-kWh-Netzentgelte (netto, ct/kWh) zu ``moment``."""
-        return self.usage_rate(moment) + self._rates_at(moment).loss
+        return self.usage_rate(moment) + self.rates_at(moment).loss
 
 
-# Netzentgelte 2026, Netzebene 7, Viertelstundenmessung (IME), Tarifvariante
-# ohne Leistungsmessung ("nicht gemessene Leistung"). Netto in ct/kWh.
-# Reihenfolge je Satzgruppe: usage_ap, usage_snap, loss (+ optional usage_winap,
-# since/until; usage_winap folgt mit der SNE-T-V 2027).
+# Pauschaler Leistungspreis der Netzebene 7 für nicht gemessene Leistung, netto in
+# ct je Monat und Zählpunkt, in allen Netzgebieten gleich. 2026: 54 EUR/Jahr;
+# 2027: 690 ct/Monat (82,80 EUR/Jahr) – darin steckt das entfallene Messentgelt.
+_FLAT_2026: Final = 450.0
+_FLAT_2027: Final = 690.0
+
+
+def _satz_2026(ap: float, snap: float, loss: float) -> GridRates:
+    """Satzgruppe bis 31.12.2026 (SNE-V 2018), noch ohne WiNAP."""
+    return GridRates(
+        ap, snap, loss, flat_per_month=_FLAT_2026, until=date(2026, 12, 31)
+    )
+
+
+def _satz_2027(
+    ap: float, snap_winap: float, loss: float, until: date | None = None
+) -> GridRates:
+    """Satzgruppe ab 01.01.2027 für nicht gemessene Leistung (§ 5 Abs. 1 Z 6 lit. bb)."""
+    return GridRates(
+        ap,
+        snap_winap,
+        loss,
+        usage_winap=snap_winap,
+        flat_per_month=_FLAT_2027,
+        since=date(2027, 1, 1),
+        until=until,
+    )
+
+
+def _satz_leistung(
+    ap: float,
+    snap_winap: float,
+    loss: float,
+    capacity: tuple[float, float],
+    since: date,
+) -> GridRates:
+    """Satzgruppe mit Leistungspreis je kW statt Pauschale (§ 5 Abs. 2).
+
+    ``capacity``: ct je kW und Monat bis bzw. über 10 kW. Das Netzverlustentgelt
+    (§ 11) kennt keinen Wechsel unter dem Jahr und ist dasselbe wie davor.
+    """
+    return GridRates(
+        ap,
+        snap_winap,
+        loss,
+        usage_winap=snap_winap,
+        capacity_to_10_kw=capacity[0],
+        capacity_above_10_kw=capacity[1],
+        since=since,
+    )
+
+
+# Netzentgelte der Netzebene 7 je Netzgebiet, netto in ct/kWh, chronologisch.
+# Argumente: Arbeitspreis, SNAP (ab 2027 zugleich WiNAP), Netzverlustentgelt.
+# Quelle 2027: SNE-T-V 2027 vom 17.12.2026, § 5 Abs. 1 Z 6 lit. bb, § 5 Abs. 2 und
+# § 11 lit. b (Spalte NE 7). Die Zeilen "gemessene Leistung" und "unterbrechbar"
+# derselben Tabellen gelten für Haushalte nicht.
 GRID_ZONES: Final[dict[str, GridZone]] = {
     "burgenland": GridZone(
         "burgenland",
         "Burgenland",
-        (GridRates(8.46, 6.77, 0.000),),
+        (
+            _satz_2026(8.46, 6.77, 0.000),
+            _satz_2027(8.43, 6.74, 0.000),
+        ),
     ),
     "kaernten": GridZone(
         "kaernten",
         "Kärnten",
-        (GridRates(9.67, 7.74, 0.368),),
+        (
+            _satz_2026(9.67, 7.74, 0.368),
+            _satz_2027(10.52, 8.42, 0.667, until=date(2027, 6, 30)),
+            _satz_leistung(7.79, 6.23, 0.667, (351, 527), since=date(2027, 7, 1)),
+        ),
     ),
     "klagenfurt": GridZone(
         "klagenfurt",
         "Klagenfurt",
-        (GridRates(6.90, 5.52, 0.578),),
+        (
+            _satz_2026(6.90, 5.52, 0.578),
+            _satz_2027(6.26, 5.01, 0.629, until=date(2027, 6, 30)),
+            _satz_leistung(5.68, 4.54, 0.629, (250, 375), since=date(2027, 7, 1)),
+        ),
     ),
     "niederoesterreich": GridZone(
         "niederoesterreich",
         "Niederösterreich",
-        (GridRates(8.79, 7.03, 0.384),),
+        (
+            _satz_2026(8.79, 7.03, 0.384),
+            _satz_2027(7.52, 6.02, 0.269),
+        ),
     ),
     "oberoesterreich": GridZone(
         "oberoesterreich",
         "Oberösterreich",
-        (GridRates(6.29, 5.03, 0.528),),
+        (
+            _satz_2026(6.29, 5.03, 0.528),
+            _satz_2027(6.42, 5.14, 0.559),
+        ),
     ),
     "linz": GridZone(
         "linz",
         "Linz",
-        (GridRates(5.57, 4.46, 0.487),),
+        (
+            _satz_2026(5.57, 4.46, 0.487),
+            _satz_2027(5.96, 4.77, 0.306),
+        ),
     ),
     "salzburg": GridZone(
         "salzburg",
         "Salzburg",
-        (GridRates(6.59, 5.27, 0.357),),
+        (
+            _satz_2026(6.59, 5.27, 0.357),
+            _satz_2027(6.40, 5.12, 0.494, until=date(2027, 9, 30)),
+            _satz_leistung(5.18, 4.14, 0.494, (210, 315), since=date(2027, 10, 1)),
+        ),
     ),
     "steiermark": GridZone(
         "steiermark",
         "Steiermark",
-        (GridRates(8.82, 7.06, 0.336),),
+        (
+            _satz_2026(8.82, 7.06, 0.336),
+            _satz_2027(8.29, 6.63, 0.346),
+        ),
     ),
     "graz": GridZone(
         "graz",
         "Graz",
-        (GridRates(5.17, 4.14, 0.658),),
+        (
+            _satz_2026(5.17, 4.14, 0.658),
+            _satz_2027(5.36, 4.29, 0.707),
+        ),
     ),
     "tirol": GridZone(
         "tirol",
         "Tirol",
-        (GridRates(6.81, 5.45, 0.293),),
+        (
+            _satz_2026(6.81, 5.45, 0.293),
+            _satz_2027(6.66, 5.33, 0.514),
+        ),
     ),
     "innsbruck": GridZone(
         "innsbruck",
         "Innsbruck",
-        (GridRates(8.03, 6.42, 0.453),),
+        (
+            _satz_2026(8.03, 6.42, 0.453),
+            _satz_2027(8.31, 6.65, 0.612),
+        ),
     ),
     "vorarlberg": GridZone(
         "vorarlberg",
         "Vorarlberg",
-        (GridRates(4.96, 3.97, 0.393),),
+        (
+            _satz_2026(4.96, 3.97, 0.393),
+            _satz_2027(4.21, 3.37, 0.487),
+        ),
     ),
     "wien": GridZone(
         "wien",
         "Wien",
-        (GridRates(6.98, 5.58, 0.700),),
+        (
+            _satz_2026(6.98, 5.58, 0.700),
+            _satz_2027(6.58, 5.26, 0.588),
+        ),
     ),
     "kleinwalsertal": GridZone(
         "kleinwalsertal",
         "Kleinwalsertal",
-        (GridRates(17.73, 14.18, 0.401),),
+        (
+            _satz_2026(17.73, 14.18, 0.401),
+            _satz_2027(16.67, 13.34, 0.350),
+        ),
     ),
 }
 
