@@ -12,10 +12,10 @@ pytest-homeassistant-custom-component==0.13.375
 # Fixture mock_bluetooth_adapters des Plugins patcht aber noch den alten Namen, sodass
 # jeder Test schon im Setup mit AttributeError abbricht (Issue #136). Entfernen,
 # sobald eine pytest-homeassistant-custom-component-Version den neuen Namen patcht.
-habluetooth<10
+habluetooth<11
 
 # Linter. Steht hier und nicht in einer eigenen Datei, damit es genau einen Pin
 # gibt: Der Lint-Job in der CI zieht die Version aus dieser Zeile, Dependabot
 # hebt sie mit den übrigen Test-Abhängigkeiten an. Die Regelauswahl und ihre
 # Begründungen stehen in ruff.toml.
-ruff==0.17.7
+ruff==0.17.8
