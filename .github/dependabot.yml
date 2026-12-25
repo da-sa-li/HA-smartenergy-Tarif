@@ -14,6 +14,13 @@ updates:
       test-dependencies:
         patterns:
           - "*"
+    ignore:
+      # Vorübergehend: Ohne diesen Eintrag hebt Dependabot die bewusst gesetzte
+      # Obergrenze in requirements_test.txt an, und jeder Test bricht im Setup ab
+      # (so in PR #139; Begründung dort in der Datei). Gemeinsam mit ihr entfernen –
+      # wann es so weit ist, meldet pytest_configure in tests/conftest.py.
+      - dependency-name: "habluetooth"
+        versions: [">=10"]
 
   # GitHub-Actions in .github/workflows (z. B. actions/checkout, setup-python).
   - package-ecosystem: "github-actions"
