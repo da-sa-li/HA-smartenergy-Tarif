@@ -20,4 +20,4 @@ habluetooth<10
 # gibt: Der Lint-Job in der CI zieht die Version aus dieser Zeile, Dependabot
 # hebt sie mit den übrigen Test-Abhängigkeiten an. Die Regelauswahl und ihre
 # Begründungen stehen in ruff.toml.
-ruff==0.17.7
+ruff==0.17.8
