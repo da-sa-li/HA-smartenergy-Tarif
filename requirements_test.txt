@@ -11,7 +11,9 @@ pytest-homeassistant-custom-component==0.13.375
 # hat habluetooth.util.recover_adapter durch recover_adapter_with_result ersetzt; die
 # Fixture mock_bluetooth_adapters des Plugins patcht aber noch den alten Namen, sodass
 # jeder Test schon im Setup mit AttributeError abbricht (Issue #136). Entfernen,
-# sobald eine pytest-homeassistant-custom-component-Version den neuen Namen patcht.
+# sobald eine pytest-homeassistant-custom-component-Version den neuen Namen patcht –
+# der Wächter pytest_configure in tests/conftest.py meldet das und nennt die Stellen,
+# die gemeinsam weg müssen (auch den ignore-Eintrag in .github/dependabot.yml).
 habluetooth<10
 
 # Linter. Steht hier und nicht in einer eigenen Datei, damit es genau einen Pin

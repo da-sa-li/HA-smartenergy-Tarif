@@ -185,6 +185,29 @@ Dateiname und Formatierung entsprechen den Fixtures, damit ein `diff` gegen
 nicht die Datei: Die handgerechneten Sollwerte der übrigen Tests hängen an den eingefrorenen
 Tagen und Preisen der Fixture.
 
+**Vorübergehende Workarounds** (Versionsobergrenzen, `ignore`-Einträge, Umgehungen fremder
+Fehler) müssen sich **von selbst melden oder von selbst abschalten, wenn ihr Grund
+entfällt**. Ein Kommentar „Entfernen, sobald …“ erklärt das Warum, aber niemand liest ihn zum
+richtigen Zeitpunkt.
+Jeder Workaround nennt deshalb seinen Grund, seine Abbaubedingung und **alle** Stellen, die
+gemeinsam wegmüssen, und bekommt den ersten passenden Mechanismus:
+
+1. **Im Code oder in einer Abhängigkeit erkennbar** → ein Wächter, der die CI rot macht und
+   die Stellen nennt. Vorbild ist `pytest_configure` in `tests/conftest.py` für die
+   `habluetooth`-Obergrenze.
+2. **Festes Datum** → datierte Werte wie `since`/`until` in `surcharges.py`, wenn sich der
+   Workaround damit selbst abschaltet; der wirkungslose Rest geht mit der nächsten
+   Jahresaktualisierung (`TARIFF_DATA_YEAR`) hinaus. Muss zum Stichtag jemand eingreifen,
+   stattdessen ein Wächter, der ab diesem Tag fehlschlägt.
+3. **Nur von außen erkennbar** (etwa ein Fehler der API) → geplanter Workflow, der ein Issue
+   anlegt, wie `live-api.yml`.
+4. **Nicht automatisch prüfbar** → ein **offenes** Issue, im Kommentar verlinkt. Ein
+   geschlossenes belegt nur die Ursache und erinnert niemanden.
+
+Besonders auf Einträge achten, die etwas *unterdrücken* (`ignore` in `dependabot.yml`,
+Ausnahmen in `filterwarnings`): Sie veralten lautlos, weil ein ausbleibender PR oder eine
+ausbleibende Warnung nicht auffällt.
+
 **Action-Referenzen in den Workflows:** `actions/checkout`, `actions/setup-python`,
 `actions/upload-artifact` und `Andrew-Chen-Wang/github-wiki-action` sind auf einen
 **Commit-SHA** gepinnt, mit der genauen Version als Kommentar dahinter (`# v7.0.1`) – daran

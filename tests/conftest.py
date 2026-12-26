@@ -10,6 +10,7 @@ Marker ``live`` (echte API-Abrufe, siehe ``test_api_live.py``) freischaltet.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import zoneinfo
 from pathlib import Path
@@ -44,6 +45,30 @@ def pytest_addoption(parser: pytest.Parser) -> None:
             "abrufen (Marker 'live'). Ohne die Option werden sie übersprungen."
         ),
     )
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Bricht ab, sobald die ``habluetooth``-Obergrenze überflüssig geworden ist.
+
+    Wächter für einen vorübergehenden Workaround (Issue #136, Begründung in
+    ``requirements_test.txt``): Er gilt, solange das Test-Plugin den alten Namen
+    ``recover_adapter`` patcht. Das Plugin ist gepinnt – der Wächter schlägt also
+    genau in dem Dependabot-PR an, der die passende Version bringt.
+
+    Bewusst hier und nicht als Test: Patcht das Plugin den neuen Namen, während
+    noch die alte ``habluetooth``-Version installiert ist, bricht jeder Test schon
+    im Setup ab – auch einer, der genau das melden sollte.
+    """
+    spec = importlib.util.find_spec("pytest_homeassistant_custom_component.plugins")
+    quelltext = Path(spec.origin).read_text(encoding="utf-8")
+    if '"habluetooth.util.recover_adapter"' not in quelltext:
+        raise pytest.UsageError(
+            "Das Test-Plugin patcht habluetooth.util.recover_adapter nicht mehr, die "
+            "Obergrenze für habluetooth ist damit hinfällig. Bitte gemeinsam entfernen: "
+            "die habluetooth-Zeile samt Kommentar in requirements_test.txt, den "
+            "ignore-Eintrag in .github/dependabot.yml und diesen Wächter "
+            "(pytest_configure in tests/conftest.py)."
+        )
 
 
 def pytest_collection_modifyitems(
