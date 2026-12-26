@@ -161,6 +161,11 @@ jobs:
             Tests hängen an ihren eingefrorenen Tagen und Preisen.
           - Die API liefert kein Viertelstundenraster mehr oder keine Daten für den
             aktuellen Zeitpunkt. Das betrifft die Preis-Mathematik im Koordinator.
+          - `test_live_zeitumstellung_braucht_den_workaround` ist rot **und** seine Meldung
+            beginnt mit „Kein Fehler der Integration“: smartENERGY hat den Fehler bei der
+            Zeitumstellung behoben, die Meldung nennt den Abbau des Workarounds. Bei jeder
+            anderen Meldung (Zeitüberschreitung, HTTP-Fehler) ist nichts belegt – der
+            Workaround bleibt dann.
 
           Lokal nachstellen:
 

@@ -8,7 +8,7 @@
 # Typografie wieder und wieder (siehe `lint.ignore` unten). Mit ihr ist die
 # Frage einmal entschieden.
 
-# Zielruntime wie im übrigen Projekt (siehe CLAUDE.md): Home Assistant 2026.8+
+# Zielruntime wie im übrigen Projekt (siehe AGENTS.md): Home Assistant 2026.8+
 # läuft auf Python 3.14.
 target-version = "py314"
 
@@ -35,13 +35,13 @@ select = [
 ]
 
 # `DTZ` ist für dieses Projekt besonders passend: Die gesamte Preis-Mathematik
-# hängt an der Ortszeit (SNAP-Fenster, Tagesgrenzen, „morgen“), und CLAUDE.md
+# hängt an der Ortszeit (SNAP-Fenster, Tagesgrenzen, „morgen“), und AGENTS.md
 # widmet der Zeitzonen-Disziplin in den Tests einen eigenen Abschnitt. Die Regel
 # bewacht genau die Fehlerklasse, die dort ohnehin gefürchtet wird.
 
 ignore = [
     # Der gesamte Code, alle Kommentare und Docstrings sind auf Deutsch
-    # (CLAUDE.md). Diese drei Regeln melden jeden Gedankenstrich, jedes
+    # (AGENTS.md). Diese drei Regeln melden jeden Gedankenstrich, jedes
     # „Anführungszeichen“ und jedes Non-ASCII-Zeichen als „mehrdeutig“ – beim
     # Einführen waren das 284 Treffer, ausnahmslos korrekte Typografie.
     # Ausdrücklich hier abgeschaltet, damit die Entscheidung dokumentiert ist
@@ -65,9 +65,3 @@ ignore = [
 # b as y)` sogar zwei vollständige import-Blöcke. Home-Assistant-Core setzt es
 # aus demselben Grund.
 combine-as-imports = true
-
-[lint.per-file-ignores]
-# Tests greifen absichtlich auf Interna zu (`SmartTimesApiClient._parse`, die
-# `*_cache`-Felder von `SmartTimesData`) – das ist der Zweck der jeweiligen
-# Tests. Ebenso sind Assertions dort erwünscht, nicht verdächtig.
-"tests/*" = ["S101"]

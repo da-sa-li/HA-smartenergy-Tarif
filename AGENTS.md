@@ -171,9 +171,11 @@ CI läuft bei jedem Push auf `main`, bei jedem PR und manuell (`validate.yml`); 
 Live-Tests laufen getrennt davon nächtlich und manuell (`live-api.yml`). Schlägt ein
 Live-Lauf fehl, legt der Workflow ein Issue mit dem Label `live-api-fehler` an bzw.
 kommentiert das bereits offene – die E-Mail-Benachrichtigung von GitHub ist bei geplanten
-Läufen zu unzuverlässig. Das Issue bleibt offen, bis es jemand von Hand schließt. Ein dritter
-Workflow (`wiki-push.yml`) veröffentlicht das Wiki und prüft nichts; er läuft nur bei Pushes
-auf `main`, die `wiki/` berühren (siehe „Dokumentation“).
+Läufen zu unzuverlässig. Das Issue bleibt offen, bis es jemand von Hand schließt. Nach
+demselben Muster erinnert `tarifdaten.yml` im Dezember wöchentlich mit einem Issue
+(`tarifdaten-fehlen`) daran, die Sätze des Folgejahrs einzutragen, solange `TARIFF_DATA_YEAR`
+sie nicht abdeckt. `wiki-push.yml` schließlich veröffentlicht das Wiki und prüft nichts; er
+läuft nur bei Pushes auf `main`, die `wiki/` berühren (siehe „Dokumentation“).
 
 Ein fehlgeschlagener Live-Lauf hängt außerdem die **abgerufenen API-Antworten als Artefakt**
 `live-antworten` an und verlinkt es im Issue. Ohne das stirbt die Antwort mit dem Runner –
@@ -200,7 +202,8 @@ gemeinsam wegmüssen, und bekommt den ersten passenden Mechanismus:
    Jahresaktualisierung (`TARIFF_DATA_YEAR`) hinaus. Muss zum Stichtag jemand eingreifen,
    stattdessen ein Wächter, der ab diesem Tag fehlschlägt.
 3. **Nur von außen erkennbar** (etwa ein Fehler der API) → geplanter Workflow, der ein Issue
-   anlegt, wie `live-api.yml`.
+   anlegt, wie `live-api.yml`. Vorbild ist `test_live_zeitumstellung_braucht_den_workaround`:
+   Er wird rot, sobald die API die doppelte Stunde richtig beschriftet.
 4. **Nicht automatisch prüfbar** → ein **offenes** Issue, im Kommentar verlinkt. Ein
    geschlossenes belegt nur die Ursache und erinnert niemanden.
 
@@ -427,7 +430,9 @@ Preis-Mathematik) → Entitäten (`sensor.py`, `binary_sensor.py`, gemeinsame Ba
   Preis-Zeitpunkte tragen danach einen **festen Offset**, keine `ZoneInfo`: Python vergleicht
   Zeitpunkte derselben `ZoneInfo` nach Wanduhrzeit, und ein mehrdeutiger Zeitpunkt ist mit einem
   Zeitpunkt einer anderen Zone nie gleich (PEP 495). Die fehlende Stunde lässt sich nicht
-  reparieren; der Live-Test meldet sie, solange der Tag in der Antwort steht. Wie die API am
+  reparieren; der Live-Test meldet sie, solange der Tag in der Antwort steht. Behebt smartENERGY
+  den Offset-Fehler, meldet das `test_live_zeitumstellung_braucht_den_workaround` am
+  Umstellungstag und nennt, was dann gemeinsam wegkann. Wie die API am
   Frühjahrstermin antwortet, ist noch nicht beobachtet. Zonen-Fenster werden durchweg über die
   **lokale Stunde** bestimmt (`grid_fees.is_snap`/`is_winap`, `smartnight.ist_peak`) – der Tarif
   nennt Wanduhrzeiten, also gelten sie auch an den Umstellungstagen der Sommerzeit unverändert.

@@ -1,6 +1,6 @@
 """Tests der Preis-Mathematik in ``SmartTimesData``.
 
-Kernkonvention (CLAUDE.md): Nebenkosten werden **netto** summiert, die USt. wird
+Kernkonvention (AGENTS.md): Nebenkosten werden **netto** summiert, die USt. wird
 **einmal am Ende** auf die Summe angewendet. Jede Erwartung ist als Handrechnung
 im Kommentar dokumentiert.
 
@@ -191,7 +191,7 @@ def test_aufschluesselung_smartcontrol(make_data, smartcontrol_payload):
             "renewable_support": 0.744,  # 0,62 * 1,2
             "grid_usage": 6.696,         # 5,58 * 1,2 (SNAP)
             "grid_loss": 0.84,           # 0,700 * 1,2
-            "handling_fee": 1.44,        # 1,2  * 1,2  (= 1,44 brutto, vgl. CLAUDE.md)
+            "handling_fee": 1.44,        # 1,2  * 1,2  (= 1,44 brutto, vgl. AGENTS.md)
         }
     )
     # Summe netto (8,20) einmal mit USt.: 8,20 * 1,2 = 9,84

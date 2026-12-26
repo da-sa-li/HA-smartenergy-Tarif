@@ -52,7 +52,7 @@ body:
     attributes:
       label: Home-Assistant-Version
       description: Einstellungen → System → Info.
-      placeholder: "2026.3.0"
+      placeholder: "2026.8.0"
     validations:
       required: true
 

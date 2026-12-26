@@ -1,6 +1,6 @@
 """Gemeinsame Fixtures für die Test-Suite.
 
-Die Sollwerte in den Tests sind **von Hand aus der Spezifikation** (CLAUDE.md,
+Die Sollwerte in den Tests sind **von Hand aus der Spezifikation** (AGENTS.md,
 README) abgeleitet und nicht aus dem zu testenden Code erzeugt – nur so prüfen
 die Tests die Mathematik unabhängig und werden nicht zur Tautologie.
 

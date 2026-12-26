@@ -8,7 +8,9 @@ die hinterlegten Konstanten geprüft – nicht gegen den Code, der sie erzeugt.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -25,7 +27,9 @@ from custom_components.smartenergy.repairs import (
 )
 from tests.conftest import VIENNA
 
-# Zeitstempel mit Zeitzone, wie in der ganzen Suite (CLAUDE.md). Die geprüfte
+WURZEL = Path(__file__).resolve().parents[1]
+
+# Zeitstempel mit Zeitzone, wie in der ganzen Suite (AGENTS.md). Die geprüfte
 # Funktion liest zwar nur das Kalenderjahr, ihr Vorgabewert ist aber
 # ``dt_util.now()`` – ein zeitzonenbewusster Zeitpunkt. Der Test reicht damit
 # dieselbe Art von Objekt hinein wie der produktive Pfad.
@@ -66,6 +70,19 @@ async def test_tarifdaten_issue_schliesst_sich_wieder(hass: HomeAssistant):
 
     async_check_tariff_data_year(hass, datetime(TARIFF_DATA_YEAR, 6, 1, tzinfo=VIENNA))
     assert _issue(hass, ISSUE_TARIFF_DATA_OUTDATED) is None
+
+
+def test_datenjahr_ist_fuer_den_workflow_lesbar():
+    """``tarifdaten.yml`` liest ``TARIFF_DATA_YEAR`` per ``sed`` aus ``const.py``.
+
+    Der Workflow läuft nur im Dezember. Eine andere Schreibweise der Zeile fiele
+    ohne diesen Test erst dort auf – als roter Lauf, den niemand erwartet.
+    """
+    quelltext = (WURZEL / "custom_components/smartenergy/const.py").read_text(encoding="utf-8")
+
+    treffer = re.findall(r"^TARIFF_DATA_YEAR: Final = ([0-9]{4})$", quelltext, re.MULTILINE)
+
+    assert treffer == [str(TARIFF_DATA_YEAR)]
 
 
 @pytest.mark.parametrize("year_offset", [2, 5])

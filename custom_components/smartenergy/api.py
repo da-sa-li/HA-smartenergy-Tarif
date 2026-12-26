@@ -345,6 +345,11 @@ class SmartTimesApiClient:
         Zeitpunkt einer anderen Zone ist ein mehrdeutiger nie gleich (PEP 495).
         Beides bräche an der doppelten Stunde den Abgleich „Ende = nächster
         Beginn“. Für Antworten mit Offset, den Normalfall, ändert das nichts.
+
+        Die Zuordnung nach Reihenfolge ist ein Workaround für den Fehler der API.
+        Sie kann entfallen, sobald **beide** Endpunkte die Stunde richtig
+        beschriften; das meldet ``test_live_zeitumstellung_braucht_den_workaround``
+        samt den betroffenen Stellen. Der feste Offset bleibt auch dann nötig.
         """
 
         def mehrdeutig(start: datetime) -> bool:
