@@ -1,6 +1,6 @@
 """Tests der bundeseinheitlichen Abgaben (datierte Tabellenlogik).
 
-Sollwerte aus der Spezifikation (README/CLAUDE.md):
+Sollwerte aus der Spezifikation (README/AGENTS.md):
 * Elektrizitätsabgabe: 0,1 ct/kWh netto bis 31.12.2026, ab 01.01.2027 wieder 1,5.
 * Erneuerbaren-Förderbeitrag: 0,62 ct/kWh netto im Kalenderjahr 2026, 2027 ausgesetzt.
 """

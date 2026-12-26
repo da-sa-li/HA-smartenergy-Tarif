@@ -1,0 +1,136 @@
+name: Tarifdaten
+
+# Erinnert im Dezember daran, die Sätze des Folgejahrs einzutragen. Ohne diesen
+# Lauf fiele das Fehlen erst ab 1. Jänner auf – und zwar den Nutzern, über das
+# Repair-Issue aus repairs.py. In validate.yml gehört die Prüfung nicht: Die
+# Verordnungen erscheinen erst gegen Jahresende, bis dahin blockierte sie jeden PR.
+on:
+  schedule:
+    # Wöchentlich, nur im Dezember.
+    - cron: "41 4 1,8,15,22,29 12 *"
+  workflow_dispatch:
+
+# Wie in live-api.yml: Zwei gleichzeitige Läufe könnten sonst je ein Issue anlegen.
+concurrency:
+  group: tarifdaten
+  cancel-in-progress: false
+
+# Standardmäßig keine Rechte; jeder Job fordert einzeln an, was er braucht.
+permissions: {}
+
+env:
+  # Kennzeichnet das Issue, das dieser Workflow führt.
+  TARIFDATEN_LABEL: tarifdaten-fehlen
+
+jobs:
+  pruefung:
+    name: Datenjahr prüfen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      datenjahr: ${{ steps.jahr.outputs.datenjahr }}
+      benoetigt: ${{ steps.jahr.outputs.benoetigt }}
+      fehlt: ${{ steps.jahr.outputs.fehlt }}
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Hinterlegtes und benötigtes Jahr vergleichen
+        id: jahr
+        run: |
+          set -euo pipefail
+
+          # Dass diese Zeile in const.py so lesbar bleibt, sichert
+          # test_datenjahr_ist_fuer_den_workflow_lesbar in tests/test_repairs.py.
+          datenjahr="$(sed -nE 's/^TARIFF_DATA_YEAR: Final = ([0-9]{4})$/\1/p' \
+            custom_components/smartenergy/const.py)"
+          if [ -z "$datenjahr" ]; then
+            echo "::error::TARIFF_DATA_YEAR in const.py nicht gefunden."
+            exit 1
+          fi
+
+          # Das Jahr in 31 Tagen: im ganzen Dezember das Folgejahr, sonst das
+          # laufende. Ein Start von Hand unter dem Jahr meldet deshalb nichts,
+          # was noch gar nicht fällig ist.
+          benoetigt="$(TZ=Europe/Vienna date -d '+31 days' '+%Y')"
+
+          fehlt=false
+          if [ "$datenjahr" -lt "$benoetigt" ]; then
+            fehlt=true
+          fi
+          echo "Hinterlegt: $datenjahr, benötigt: $benoetigt, fehlt: $fehlt"
+          {
+            echo "datenjahr=$datenjahr"
+            echo "benoetigt=$benoetigt"
+            echo "fehlt=$fehlt"
+          } >> "$GITHUB_OUTPUT"
+
+  meldung:
+    name: Fehlende Sätze melden
+    needs: pruefung
+    if: needs.pruefung.outputs.fehlt == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      # Legt das Issue an bzw. kommentiert es; kein Checkout nötig.
+      issues: write
+    steps:
+      - name: Issue anlegen oder kommentieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DATENJAHR: ${{ needs.pruefung.outputs.datenjahr }}
+          BENOETIGT: ${{ needs.pruefung.outputs.benoetigt }}
+        run: |
+          set -euo pipefail
+
+          # --force ist idempotent, der Workflow braucht also keine Vorbereitung.
+          gh label create "$TARIFDATEN_LABEL" \
+            --description "Die Tarifsätze für das Folgejahr sind noch nicht eingetragen" \
+            --color FBCA04 \
+            --force
+
+          nummer="$(gh issue list \
+            --label "$TARIFDATEN_LABEL" --state open --limit 1 \
+            --json number --jq '.[0].number // empty')"
+
+          if [ -n "$nummer" ]; then
+            gh issue comment "$nummer" --body \
+              "Stand $(date -u '+%d.%m.%Y'): Die Sätze für $BENOETIGT fehlen weiterhin."
+            echo "Issue #$nummer kommentiert."
+            exit 0
+          fi
+
+          # Gequoteter Trenner: Backticks im Text bleiben unangetastet, die
+          # Jahreszahlen kommen davor per echo dazu.
+          {
+            echo "Hinterlegt sind die Tarifsätze bis **$DATENJAHR**, benötigt werden die für **$BENOETIGT**."
+            echo
+            cat <<'MARKDOWN'
+          Ohne Aktualisierung zeigt die Integration ab 1. Jänner bei allen Nutzern den
+          Hinweis auf veraltete Tarifdaten und rechnet mit alten Sätzen weiter.
+
+          - [ ] **Netzentgelte** (`grid_fees.py`): neue Satzgruppen je Netzgebiet aus der
+                SNE-T-V, samt SNAP- und WiNAP-Sätzen, Pauschale und Leistungspreis
+          - [ ] **Erneuerbaren-Förderbeitrag** (`surcharges.py`): Er wird für jedes
+                Kalenderjahr neu festgelegt. Auch prüfen, wenn sich scheinbar nichts
+                ändert – der letzte Satz gilt im Code sonst still weiter.
+          - [ ] **Elektrizitätsabgabe** (`surcharges.py`): Satz noch aktuell?
+          - [ ] Sollwerte in `tests/test_grid_fees.py` und `tests/test_surcharges.py`
+          - [ ] `TARIFF_DATA_YEAR` in `const.py` anheben – **zuletzt**, das beendet
+                diese Erinnerung
+          - [ ] Wirkungslos gewordene datierte Workarounds entfernen (siehe `AGENTS.md`)
+          - [ ] Wiki-Seite `Netzentgelte-und-Nebenkosten`, `CHANGELOG.md` und Release
+
+          Solange die Sätze fehlen, kommentiert der Workflow dieses Issue im Dezember
+          wöchentlich.
+          MARKDOWN
+          } > "$RUNNER_TEMP/issue-body.md"
+
+          gh issue create \
+            --label "$TARIFDATEN_LABEL" \
+            --title "Tarifsätze für $BENOETIGT eintragen" \
+            --body-file "$RUNNER_TEMP/issue-body.md"
+          echo "Neues Issue angelegt."

@@ -16,7 +16,7 @@ der eingecheckten Fixture verglichen, damit auffällt, wenn Felder hinzukommen,
 verschwinden oder umbenannt werden (und die Fixtures nicht still veralten).
 
 Die Sollwerte stammen aus der API-Dokumentation von smartENERGY bzw. aus
-CLAUDE.md und sind unten jeweils im Kommentar belegt – nicht aus dem zu
+AGENTS.md und sind unten jeweils im Kommentar belegt – nicht aus dem zu
 testenden Code erzeugt.
 
 Ausführen (Netzzugang nötig)::
@@ -38,9 +38,12 @@ import asyncio
 import json
 import os
 import socket
+from collections import Counter
 from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Final
+from zoneinfo import ZoneInfo
 
 import aiohttp
 import pytest
@@ -145,6 +148,10 @@ ERWARTUNGEN: Final[tuple[TarifErwartung, ...]] = (
         fixture_name="smartcontrol_payload",
     ),
 )
+
+
+# Die API nennt österreichische Wanduhrzeiten.
+WIEN: Final = ZoneInfo("Europe/Vienna")
 
 
 # --- Hilfsmittel ------------------------------------------------------------- #
@@ -295,6 +302,38 @@ def schluessel_struktur(wert: object) -> object:
             }
         )
     return None
+
+
+def ist_herbstumstellung(tag: date) -> bool:
+    """Ob die Uhr an diesem Kalendertag von Sommer- auf Winterzeit springt."""
+    beginn = datetime.combine(tag, time(), WIEN)
+    ende = datetime.combine(tag + timedelta(days=1), time(), WIEN)
+    return beginn.utcoffset() > ende.utcoffset()
+
+
+def doppelte_stunde_ist_richtig_beschriftet(payload: dict, tag: date) -> bool:
+    """Ob die Antwort beide Durchläufe von 02:00–02:45 am ``tag`` unterscheidet.
+
+    Richtig ist jede der vier Viertelstunden genau einmal mit ``+02:00``
+    (Sommerzeit) und genau einmal mit ``+01:00`` (Winterzeit). Fehlt ein
+    Durchlauf oder der Offset, ist die Antwort nicht richtig beschriftet.
+    Geprüft werden die Rohdaten, denn der Parser korrigiert den Fehler ja gerade.
+    """
+    # smartTIMES verschachtelt die Preise, smartCONTROL führt sie flach.
+    if "energyPrice" in payload:
+        zeiten = [eintrag["dateTimeFrom"] for eintrag in payload["energyPrice"]["values"]]
+    else:
+        zeiten = [eintrag["date"] for eintrag in payload["data"]]
+    geliefert = Counter(
+        (start.time(), start.utcoffset())
+        for start in map(datetime.fromisoformat, zeiten)
+        if start.date() == tag and start.hour == 2
+    )
+    return geliefert == Counter(
+        (time(2, minute), timedelta(hours=stunden))
+        for minute in ERLAUBTE_MINUTEN
+        for stunden in (2, 1)
+    )
 
 
 def pruefe_preis_vertrag(result: SmartTimesResult) -> None:
@@ -449,4 +488,45 @@ async def test_live_antwort_passt_zur_fixture(
         f"{erwartung.api_url} weicht von tests/fixtures ab. Fixture "
         f"({erwartung.fixture_name}) aktualisieren und prüfen, ob api.py._parse "
         "die Änderung abdeckt."
+    )
+
+
+async def test_live_zeitumstellung_braucht_den_workaround(
+    live_session: aiohttp.ClientSession,
+) -> None:
+    """Meldet, wenn smartENERGY die doppelte Stunde im Herbst richtig beschriftet.
+
+    Dieser Test ist ein Wächter und wird rot, wenn etwas **besser** geworden ist:
+    Bis 2026 trugen beide Durchläufe von 02:00–02:45 den Offset ``+01:00``
+    (Issue #126), ``api.py`` ordnet sie deshalb nach der Reihenfolge zu. Erst wenn
+    beide Endpunkte richtig liefern, ist das überflüssig – ist es nur einer,
+    bleibt der Test grün.
+
+    Beantworten lässt sich die Frage nur, solange der Umstellungstag in der
+    Antwort steht. An allen anderen Tagen wird übersprungen, ohne die API ein
+    weiteres Mal abzurufen.
+    """
+    heute = dt_util.now(WIEN).date()
+    tag = next(
+        (t for t in (heute, heute + timedelta(days=1)) if ist_herbstumstellung(t)), None
+    )
+    if tag is None:
+        pytest.skip("Weder heute noch morgen endet die Sommerzeit.")
+
+    richtig = [
+        doppelte_stunde_ist_richtig_beschriftet(
+            await hole_rohantwort(live_session, erwartung), tag
+        )
+        for erwartung in ERWARTUNGEN
+    ]
+
+    assert not all(richtig), (
+        "Kein Fehler der Integration: smartENERGY beschriftet die doppelte Stunde "
+        "der Herbstumstellung jetzt bei beiden Tarifen richtig. Der Workaround kann "
+        "weg – gemeinsam zu entfernen sind die Zuordnung nach Reihenfolge in "
+        "api.py (_ordne_doppelte_stunde_zu; der feste Offset bleibt), die "
+        "zugehörigen Tests in tests/test_api.py samt den Fixtures "
+        "*_zeitumstellung_herbst.json, dieser Test mit seinen Hilfsfunktionen und "
+        "tests/test_live_zeitumstellung.py sowie der Absatz „Zeitumstellung“ in "
+        "AGENTS.md."
     )

@@ -615,7 +615,7 @@ SMARTCONTROL_GEBUEHR_EUR = 0.0144
 @pytest.mark.parametrize(
     ("tarif", "payload_name", "erwartet"),
     [
-        # 1,2 ct/kWh netto laut Spezifikation (CLAUDE.md, README) – bewusst als
+        # 1,2 ct/kWh netto laut Spezifikation (AGENTS.md, README) – bewusst als
         # Zahl und nicht als SMARTCONTROL_HANDLING_FEE_NET: Gegen die Konstante
         # zu prüfen hieße, den Wert gegen sich selbst zu prüfen, und ein
         # verstellter Satz änderte Laufzeitwert und Sollwert gemeinsam.

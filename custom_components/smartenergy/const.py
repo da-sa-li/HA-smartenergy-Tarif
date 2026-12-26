@@ -238,7 +238,8 @@ MIN_FETCH_INTERVAL_MINUTES: Final = 5
 # `surcharges.py` (Erneuerbaren-Förderbeitrag) hinterlegten "Stand <Jahr>"-
 # Werte gelten. Muss zusammen mit diesen Werten jährlich aktualisiert werden;
 # `repairs.py` meldet andernfalls ein Repair-Issue, sobald das laufende Jahr
-# diesen Wert überschreitet (siehe `async_check_tariff_data_year`).
+# diesen Wert überschreitet (siehe `async_check_tariff_data_year`). Schon im
+# Dezember davor erinnert `.github/workflows/tarifdaten.yml` per Issue daran.
 TARIFF_DATA_YEAR: Final = 2027
 
 # Ab dieser Dauer ohne erfolgreichen Preis-Abruf meldet `repairs.py` ein
