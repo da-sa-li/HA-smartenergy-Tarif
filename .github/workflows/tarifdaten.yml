@@ -92,9 +92,12 @@ jobs:
             --color FBCA04 \
             --force
 
+          # Nur ein Issue zum selben Jahr weiterführen: Ein vergessenes aus dem
+          # Vorjahr trüge den falschen Titel und eine schon abgehakte Liste.
           nummer="$(gh issue list \
-            --label "$TARIFDATEN_LABEL" --state open --limit 1 \
-            --json number --jq '.[0].number // empty')"
+            --label "$TARIFDATEN_LABEL" --state open \
+            --json number,title \
+            --jq "[.[] | select(.title | contains(\"$BENOETIGT\"))][0].number // empty")"
 
           if [ -n "$nummer" ]; then
             gh issue comment "$nummer" --body \

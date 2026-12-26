@@ -228,7 +228,7 @@ def erzeuge_client(
     )
 
 
-def lege_antwort_ab(tarif: str, text: str) -> None:
+def lege_antwort_ab(name: str, text: str) -> None:
     """Legt die abgerufene Antwort für die Fehlerdiagnose auf der Platte ab.
 
     Schlägt der nächtliche Lauf fehl, ist die Antwort sonst mit dem Runner
@@ -253,13 +253,13 @@ def lege_antwort_ab(tarif: str, text: str) -> None:
     try:
         inhalt = json.dumps(json.loads(text), indent=2, ensure_ascii=False) + "\n"
     except ValueError:
-        (ziel / f"{tarif}.txt").write_text(text, encoding="utf-8")
+        (ziel / f"{name}.txt").write_text(text, encoding="utf-8")
         return
-    (ziel / f"{tarif}.json").write_text(inhalt, encoding="utf-8")
+    (ziel / f"{name}.json").write_text(inhalt, encoding="utf-8")
 
 
 async def hole_rohantwort(
-    session: aiohttp.ClientSession, erwartung: TarifErwartung
+    session: aiohttp.ClientSession, erwartung: TarifErwartung, anlass: str = ""
 ) -> dict:
     """Ruft die Antwort unverarbeitet ab und legt sie für die Diagnose ab.
 
@@ -268,6 +268,10 @@ async def hole_rohantwort(
     ``raise_for_status``, damit auch der Körper einer Fehlerantwort erhalten
     bleibt – bei einem 4xx/5xx ist gerade er die Diagnose. Das Zeitlimit umfasst
     nur den Netzverkehr, nicht das Schreiben der Datei.
+
+    Ruft ein weiterer Test denselben Endpunkt ab, nennt er einen ``anlass``. Der
+    Dateiname folgt dann dem Muster der Fixtures (``<tarif>_<anlass>``), und die
+    Antwort überschreibt nicht die, an der die Formatprüfung gescheitert ist.
     """
     client = erzeuge_client(session, erwartung.api_url)
     async with asyncio.timeout(API_TIMEOUT):
@@ -275,7 +279,8 @@ async def hole_rohantwort(
             erwartung.api_url, headers=client._headers
         )
         text = await response.text()
-    lege_antwort_ab(erwartung.tarif, text)
+    name = f"{erwartung.tarif}_{anlass}" if anlass else erwartung.tarif
+    lege_antwort_ab(name, text)
     response.raise_for_status()
     return json.loads(text)
 
@@ -515,7 +520,7 @@ async def test_live_zeitumstellung_braucht_den_workaround(
 
     richtig = [
         doppelte_stunde_ist_richtig_beschriftet(
-            await hole_rohantwort(live_session, erwartung), tag
+            await hole_rohantwort(live_session, erwartung, "zeitumstellung_herbst"), tag
         )
         for erwartung in ERWARTUNGEN
     ]
@@ -523,10 +528,12 @@ async def test_live_zeitumstellung_braucht_den_workaround(
     assert not all(richtig), (
         "Kein Fehler der Integration: smartENERGY beschriftet die doppelte Stunde "
         "der Herbstumstellung jetzt bei beiden Tarifen richtig. Der Workaround kann "
-        "weg – gemeinsam zu entfernen sind die Zuordnung nach Reihenfolge in "
-        "api.py (_ordne_doppelte_stunde_zu; der feste Offset bleibt), die "
-        "zugehörigen Tests in tests/test_api.py samt den Fixtures "
-        "*_zeitumstellung_herbst.json, dieser Test mit seinen Hilfsfunktionen und "
-        "tests/test_live_zeitumstellung.py sowie der Absatz „Zeitumstellung“ in "
-        "AGENTS.md."
+        "weg. Gemeinsam zu entfernen: die Zuordnung nach Reihenfolge in api.py "
+        "(_ordne_doppelte_stunde_zu; der feste Offset bleibt), die Tests in "
+        "tests/test_api.py, die nur sie prüfen, dieser Test mit seinen "
+        "Hilfsfunktionen, tests/test_live_zeitumstellung.py und die Hinweise in "
+        "AGENTS.md und live-api.yml. Die Fixtures *_zeitumstellung_herbst.json "
+        "bleiben, weil auch tests/test_cheap_selection.py sie braucht: Dort im "
+        "ersten Durchlauf von 02:00–02:45 (Einträge 104–107) +01:00 durch +02:00 "
+        "ersetzen."
     )

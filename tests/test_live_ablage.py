@@ -14,9 +14,15 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import AsyncMock, Mock
 
 import pytest
-from test_api_live import ANTWORT_ABLAGE_ENV, lege_antwort_ab
+from test_api_live import (
+    ANTWORT_ABLAGE_ENV,
+    ERWARTUNGEN,
+    hole_rohantwort,
+    lege_antwort_ab,
+)
 
 from custom_components.smartenergy.const import (
     TARIFF_SMARTCONTROL,
@@ -80,3 +86,34 @@ def test_nicht_json_antwort_wird_roh_als_txt_abgelegt(
 
     assert (tmp_path / f"{TARIFF_SMARTTIMES}.txt").read_text(encoding="utf-8") == seite
     assert not (tmp_path / f"{TARIFF_SMARTTIMES}.json").exists()
+
+
+async def test_zweiter_abruf_mit_anlass_ueberschreibt_die_erste_antwort_nicht(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Formatprüfung und Umstellungswächter legen getrennte Dateien ab.
+
+    Beide rufen am Umstellungstag denselben Endpunkt ab. Scheitert die
+    Formatprüfung, muss ihre Antwort bis zum Hochladen erhalten bleiben.
+    """
+    monkeypatch.setenv(ANTWORT_ABLAGE_ENV, str(tmp_path))
+    session = Mock()
+    session.get = AsyncMock(
+        side_effect=[
+            Mock(text=AsyncMock(return_value='{"abruf": 1}')),
+            Mock(text=AsyncMock(return_value='{"abruf": 2}')),
+        ]
+    )
+    erwartung = ERWARTUNGEN[0]
+
+    await hole_rohantwort(session, erwartung)
+    await hole_rohantwort(session, erwartung, "zeitumstellung_herbst")
+
+    abgelegt = {
+        datei.name: json.loads(datei.read_text(encoding="utf-8"))
+        for datei in tmp_path.iterdir()
+    }
+    assert abgelegt == {
+        "smarttimes.json": {"abruf": 1},
+        "smarttimes_zeitumstellung_herbst.json": {"abruf": 2},
+    }
