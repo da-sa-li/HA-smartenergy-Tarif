@@ -186,15 +186,19 @@ nicht die Datei: Die handgerechneten Sollwerte der übrigen Tests hängen an den
 Tagen und Preisen der Fixture.
 
 **Vorübergehende Workarounds** (Versionsobergrenzen, `ignore`-Einträge, Umgehungen fremder
-Fehler) müssen sich **von selbst melden, wenn ihr Grund entfällt**. Ein Kommentar
-„Entfernen, sobald …“ erklärt das Warum, aber niemand liest ihn zum richtigen Zeitpunkt.
+Fehler) müssen sich **von selbst melden oder von selbst abschalten, wenn ihr Grund
+entfällt**. Ein Kommentar „Entfernen, sobald …“ erklärt das Warum, aber niemand liest ihn zum
+richtigen Zeitpunkt.
 Jeder Workaround nennt deshalb seinen Grund, seine Abbaubedingung und **alle** Stellen, die
 gemeinsam wegmüssen, und bekommt den ersten passenden Mechanismus:
 
 1. **Im Code oder in einer Abhängigkeit erkennbar** → ein Wächter, der die CI rot macht und
    die Stellen nennt. Vorbild ist `pytest_configure` in `tests/conftest.py` für die
    `habluetooth`-Obergrenze.
-2. **Festes Datum** → datierte Werte wie `since`/`until` in `surcharges.py`.
+2. **Festes Datum** → datierte Werte wie `since`/`until` in `surcharges.py`, wenn sich der
+   Workaround damit selbst abschaltet; der wirkungslose Rest geht mit der nächsten
+   Jahresaktualisierung (`TARIFF_DATA_YEAR`) hinaus. Muss zum Stichtag jemand eingreifen,
+   stattdessen ein Wächter, der ab diesem Tag fehlschlägt.
 3. **Nur von außen erkennbar** (etwa ein Fehler der API) → geplanter Workflow, der ein Issue
    anlegt, wie `live-api.yml`.
 4. **Nicht automatisch prüfbar** → ein **offenes** Issue, im Kommentar verlinkt. Ein
